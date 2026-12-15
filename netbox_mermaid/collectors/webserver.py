@@ -7,6 +7,8 @@ the certificate isn't drawn, as outside the whole-SoT scope). Optional — skipp
 
 from __future__ import annotations
 
+from typing import Any
+
 from .base import Collector, Edge, Node, Scope, host_in_scope, host_ref, nid
 
 _HOST_SELECT = (
@@ -29,6 +31,8 @@ class WebServerCollector(Collector):
         nodes: list[Node] = []
         edges: list[Edge] = []
         included: set[int] = set()
+        server: Any
+        pool: Any
 
         for server in WebServer.objects.select_related("service_instance", *_HOST_SELECT):
             if not host_in_scope(scope, server):
@@ -39,6 +43,7 @@ class WebServerCollector(Collector):
             if server.service_instance_id:
                 edges.append(Edge(nid("web", server.pk), nid("svc", server.service_instance_id), "service"))
 
+        vhost: Any  # NetBox ships no Django stubs: a row is typed Any, not Unknown
         for vhost in VirtualHost.objects.filter(server_id__in=included):
             nodes.append(Node(nid("vhost", vhost.pk), vhost.server_name, "vhost", parent=nid("web", vhost.server_id)))
             if vhost.certificate_id:
