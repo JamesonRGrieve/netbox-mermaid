@@ -94,9 +94,7 @@ class Scope:
         site = _int_or_none(params.get("site"))
         device = _int_or_none(params.get("device"))
         vm = _int_or_none(params.get("vm"))
-        mode = params.get("scope") or (
-            "device" if device else "vm" if vm else "site" if site else "all"
-        )
+        mode = params.get("scope") or ("device" if device else "vm" if vm else "site" if site else "all")
         view = params.get("view") or "services"
         if view not in VIEWS:
             view = "services"
@@ -278,9 +276,7 @@ def vm_hosts(vm: object, cluster_cache: dict[int, list[int]]) -> list[int]:
     if cluster_id not in cluster_cache:
         from dcim.models import Device
 
-        cluster_cache[cluster_id] = list(
-            Device.objects.filter(cluster_id=cluster_id).values_list("pk", flat=True)
-        )
+        cluster_cache[cluster_id] = list(Device.objects.filter(cluster_id=cluster_id).values_list("pk", flat=True))
     return cluster_cache[cluster_id]
 
 

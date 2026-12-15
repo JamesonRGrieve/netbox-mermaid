@@ -37,9 +37,7 @@ class WebServerCollector(Collector):
             host_id, _ = host_ref(server)
             nodes.append(Node(nid("web", server.pk), server.name, "webserver", parent=host_id))
             if server.service_instance_id:
-                edges.append(
-                    Edge(nid("web", server.pk), nid("svc", server.service_instance_id), "service")
-                )
+                edges.append(Edge(nid("web", server.pk), nid("svc", server.service_instance_id), "service"))
 
         for vhost in VirtualHost.objects.filter(server_id__in=included):
             nodes.append(
@@ -52,8 +50,6 @@ class WebServerCollector(Collector):
                 )
             )
         for pool in PHPFPMPool.objects.filter(server_id__in=included):
-            nodes.append(
-                Node(nid("fpm", pool.pk), pool.name, "fpmpool", parent=nid("web", pool.server_id))
-            )
+            nodes.append(Node(nid("fpm", pool.pk), pool.name, "fpmpool", parent=nid("web", pool.server_id)))
 
         return nodes, edges

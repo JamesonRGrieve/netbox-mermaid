@@ -30,9 +30,7 @@ class PfCollector(Collector):
             host_id, site_id = device_ref(group.device)
             if not scope.includes_device(group.device_id, site_id):
                 continue
-            nodes.append(
-                Node(nid("pfgwgroup", group.pk), display(group, "name"), "pfgwgroup", parent=host_id)
-            )
+            nodes.append(Node(nid("pfgwgroup", group.pk), display(group, "name"), "pfgwgroup", parent=host_id))
 
         for member in GatewayGroupMember.objects.all():
             edges.append(

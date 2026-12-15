@@ -29,8 +29,7 @@ class ServicesCollector(Collector):
                     nid("svc", si.pk),
                     # What it is over where it answers: several instances on one host often
                     # share a hostname (app, worker, DB), so the catalog name tells them apart.
-                    "\n".join(p for p in (str(catalog), si.hostname or "") if p)
-                    or f"service {si.pk}",
+                    "\n".join(p for p in (str(catalog), si.hostname or "") if p) or f"service {si.pk}",
                     "service",
                     parent=host_id,
                     raw_attrs={"catalog": str(catalog)},
@@ -38,9 +37,7 @@ class ServicesCollector(Collector):
             )
 
         for mirror in HAMirror.objects.all():
-            edges.append(
-                Edge(nid("svc", mirror.mirror_id), nid("svc", mirror.primary_id), "HA mirror")
-            )
+            edges.append(Edge(nid("svc", mirror.mirror_id), nid("svc", mirror.primary_id), "HA mirror"))
         for integ in Integration.objects.all():
             edges.append(
                 Edge(

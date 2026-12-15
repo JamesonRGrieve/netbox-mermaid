@@ -24,9 +24,7 @@ class WireGuardCollector(Collector):
             if not scope.includes_device(tunnel.device_id, site_id):
                 continue
             included.add(tunnel.pk)
-            nodes.append(
-                Node(nid("wgtunnel", tunnel.pk), display(tunnel, "name"), "wgtunnel", parent=host_id)
-            )
+            nodes.append(Node(nid("wgtunnel", tunnel.pk), display(tunnel, "name"), "wgtunnel", parent=host_id))
 
         for peer in WireGuardPeer.objects.filter(tunnel_id__in=included):
             nodes.append(

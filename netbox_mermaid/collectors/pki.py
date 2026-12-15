@@ -34,13 +34,9 @@ class PkiCollector(Collector):
                 )
             )
         for cert in PkiCertificate.objects.all():
-            nodes.append(
-                Node(nid("cert", cert.pk), cert.common_name, "cert", parent=nid("ca", cert.ca_id))
-            )
+            nodes.append(Node(nid("cert", cert.pk), cert.common_name, "cert", parent=nid("ca", cert.ca_id)))
             if cert.service_instance_id:
-                edges.append(
-                    Edge(nid("cert", cert.pk), nid("svc", cert.service_instance_id), "secures")
-                )
+                edges.append(Edge(nid("cert", cert.pk), nid("svc", cert.service_instance_id), "secures"))
             if cert.acme_account_id:
                 edges.append(Edge(nid("cert", cert.pk), nid("acme", cert.acme_account_id), "acme"))
 

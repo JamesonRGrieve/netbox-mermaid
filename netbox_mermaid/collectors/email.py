@@ -23,9 +23,7 @@ class EmailCollector(Collector):
 
         for domain in MailDomain.objects.all():
             parent = nid("svc", domain.service_instance_id) if domain.service_instance_id else None
-            nodes.append(
-                Node(nid("maildomain", domain.pk), domain.name, "maildomain", parent=parent)
-            )
+            nodes.append(Node(nid("maildomain", domain.pk), domain.name, "maildomain", parent=parent))
         for mailbox in Mailbox.objects.all():
             nodes.append(
                 Node(

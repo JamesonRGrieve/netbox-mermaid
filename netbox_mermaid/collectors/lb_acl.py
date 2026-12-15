@@ -46,7 +46,8 @@ class LbAclCollector(Collector):
         for assignment in LBServiceAssignment.objects.filter(assigned_object_type=device_ct):
             service_device[assignment.service_id] = assignment.assigned_object_id
         devices = {
-            d.pk: d for d in Device.objects.filter(pk__in=set(service_device.values()))
+            d.pk: d
+            for d in Device.objects.filter(pk__in=set(service_device.values()))
             if scope.includes_device(d.pk, d.site_id)
         }
 

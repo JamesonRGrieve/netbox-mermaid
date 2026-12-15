@@ -46,9 +46,7 @@ class DnsCollector(Collector):
 
         def owner(address: str) -> str | None:
             """The in-scope host (``dev_<pk>`` / ``vm_<pk>``) holding ``address``, if any."""
-            for ip in IPAddress.objects.filter(address__net_host=address).prefetch_related(
-                "assigned_object"
-            ):
+            for ip in IPAddress.objects.filter(address__net_host=address).prefetch_related("assigned_object"):
                 iface = ip.assigned_object
                 device = getattr(iface, "device", None)
                 vm = getattr(iface, "virtual_machine", None)
@@ -90,9 +88,7 @@ class DnsCollector(Collector):
             # Two-line title: Mermaid does not make room for taller subgraph titles, so the name
             # servers go in an entry of their own.
             nodes.append(Node(zone_id, f"{zone.name}\nDNS zone", "dnszone", parent=parent, direction="TB"))
-            servers = sorted(
-                r.value.rstrip(".") for r in records if r.zone_id == zone.pk and r.type == "NS"
-            )
+            servers = sorted(r.value.rstrip(".") for r in records if r.zone_id == zone.pk and r.type == "NS")
             if servers:
                 nodes.append(Node(f"{zone_id}__ns", "NS\n" + "\n".join(servers), "dnsrecord", parent=zone_id))
 
@@ -109,10 +105,7 @@ class DnsCollector(Collector):
                 sorted(groups.items(), key=lambda item: (item[0][0], item[0][1], _natural(item[0][2])))
             ):
                 ordered = sorted(names, key=lambda n: (n != "@", _natural(n)))
-                rows = [
-                    " · ".join(ordered[i : i + _NAMES_PER_LINE])
-                    for i in range(0, len(ordered), _NAMES_PER_LINE)
-                ]
+                rows = [" · ".join(ordered[i : i + _NAMES_PER_LINE]) for i in range(0, len(ordered), _NAMES_PER_LINE)]
                 shown = value if len(value) <= 48 else value[:45] + "…"
                 head = f"{rtype} {shown}" + (f" ({source})" if source else "")
                 group_id = f"{zone_id}__r{index}"

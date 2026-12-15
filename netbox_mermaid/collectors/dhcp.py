@@ -25,24 +25,18 @@ class DhcpCollector(Collector):
             host_id, site_id = device_ref(scope_row.device)
             if not scope.includes_device(scope_row.device_id, site_id):
                 continue
-            nodes.append(
-                Node(nid("dhcp", scope_row.pk), display(scope_row, "name"), "dhcp", parent=host_id)
-            )
+            nodes.append(Node(nid("dhcp", scope_row.pk), display(scope_row, "name"), "dhcp", parent=host_id))
 
         for subnet in DHCPv6Subnet.objects.select_related(*_SELECT):
             host_id, site_id = device_ref(subnet.device)
             if not scope.includes_device(subnet.device_id, site_id):
                 continue
-            nodes.append(
-                Node(nid("dhcp6", subnet.pk), display(subnet, "name"), "dhcp", parent=host_id)
-            )
+            nodes.append(Node(nid("dhcp6", subnet.pk), display(subnet, "name"), "dhcp", parent=host_id))
 
         for peer in DHCPv6Peer.objects.select_related(*_SELECT):
             host_id, site_id = device_ref(peer.device)
             if not scope.includes_device(peer.device_id, site_id):
                 continue
-            nodes.append(
-                Node(nid("dhcp6peer", peer.pk), display(peer, "name"), "dhcp", parent=host_id)
-            )
+            nodes.append(Node(nid("dhcp6peer", peer.pk), display(peer, "name"), "dhcp", parent=host_id))
 
         return nodes, []

@@ -27,13 +27,9 @@ class HostRoleCollector(Collector):
 
         if scope.mode == "all":
             for role in HostRole.objects.all():
-                nodes.append(
-                    Node(nid("hostrole", role.pk), display(role, "display_name", "name"), "hostrole")
-                )
+                nodes.append(Node(nid("hostrole", role.pk), display(role, "display_name", "name"), "hostrole"))
 
-        assignments = HostRoleAssignment.objects.select_related(
-            "target_object_type", "role"
-        ).prefetch_related("target")
+        assignments = HostRoleAssignment.objects.select_related("target_object_type", "role").prefetch_related("target")
         for assign in assignments:
             host_id = self._host_id(assign)
             if host_id is None:
@@ -44,9 +40,7 @@ class HostRoleCollector(Collector):
                 Node(nid("hostroleassign", assign.pk), display(assign.role, "name"), "hostroleassign", parent=host_id)
             )
             if scope.mode == "all":
-                edges.append(
-                    Edge(nid("hostroleassign", assign.pk), nid("hostrole", assign.role_id), "role")
-                )
+                edges.append(Edge(nid("hostroleassign", assign.pk), nid("hostrole", assign.role_id), "role"))
 
         return nodes, edges
 

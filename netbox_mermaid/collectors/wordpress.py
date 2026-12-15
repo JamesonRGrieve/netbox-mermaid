@@ -40,13 +40,9 @@ class WordPressCollector(Collector):
             if site.db_user_id:
                 edges.append(Edge(nid("wp", site.pk), nid("dbuser", site.db_user_id), "db user"))
             if site.service_instance_id:
-                edges.append(
-                    Edge(nid("wp", site.pk), nid("svc", site.service_instance_id), "service")
-                )
+                edges.append(Edge(nid("wp", site.pk), nid("svc", site.service_instance_id), "service"))
             if site.object_cache_instance_id:
-                edges.append(
-                    Edge(nid("wp", site.pk), nid("svc", site.object_cache_instance_id), "cache")
-                )
+                edges.append(Edge(nid("wp", site.pk), nid("svc", site.object_cache_instance_id), "cache"))
 
         for plugin in WordPressPlugin.objects.filter(site_id__in=included):
             nodes.append(

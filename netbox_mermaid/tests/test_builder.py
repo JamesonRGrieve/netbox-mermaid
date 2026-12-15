@@ -68,9 +68,11 @@ class LabelEscapingTest(TestCase):
         self.assertNotIn("~~~", diagram.mermaid)  # no layout links: they crash Mermaid's dagre
 
     def test_few_or_wired_children_are_not_gridded(self):
-        nodes = [Node("dev_1", "host", "device")] + [
-            Node(f"vm_{i}", f"vm {i}", "vm", parent="dev_1") for i in range(9)
-        ] + [Node("dev_2", "peer", "device")]
+        nodes = (
+            [Node("dev_1", "host", "device")]
+            + [Node(f"vm_{i}", f"vm {i}", "vm", parent="dev_1") for i in range(9)]
+            + [Node("dev_2", "peer", "device")]
+        )
         edges = [Edge(f"vm_{i}", "dev_2", "x") for i in range(4)]  # 5 free left: one row is fine
         self.assertNotIn("__col", render(nodes, edges).mermaid)
 
@@ -122,9 +124,7 @@ class ComponentGridTest(TestCase):
         self.assertLess(mermaid.index("vlan_2["), mermaid.index("dev_9["))
 
     def test_lr_root_uses_tb_rows(self):
-        nodes = [Node("dev_1", "host", "device")] + [
-            Node(f"vm_{i}", f"vm {i}", "vm", parent="dev_1") for i in range(9)
-        ]
+        nodes = [Node("dev_1", "host", "device")] + [Node(f"vm_{i}", f"vm {i}", "vm", parent="dev_1") for i in range(9)]
         mermaid = render(nodes, [], "LR").mermaid
         self.assertEqual(mermaid.splitlines()[1], "flowchart LR")
         col0 = mermaid.split("subgraph dev_1__col0")[1].split("end")[0]

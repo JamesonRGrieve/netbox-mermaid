@@ -217,9 +217,7 @@ class Sanitizer:
             dst = self._id_map.get(edge.dst)
             if src is None or dst is None:
                 continue  # endpoint fell outside the graph; drop to keep output coherent
-            clean_edges.append(
-                Edge(src=src, dst=dst, label=self._scrub_text(edge.label), style=edge.style)
-            )
+            clean_edges.append(Edge(src=src, dst=dst, label=self._scrub_text(edge.label), style=edge.style))
         return clean_nodes, clean_edges
 
     def _redact_node(self, node: Node) -> tuple[str, str]:

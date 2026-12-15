@@ -172,8 +172,15 @@ def escape_label(text: object) -> str:
 # Children of a container are drawn grouped by kind (sub-containers first, then hosts, then
 # detail), each group in natural order, so "dev 9" precedes "dev 10" and VLANs run in VID order.
 _KIND_ORDER: dict[str, int] = {
-    "tenant": 0, "site": 1, "row": 2, "location": 3, "cluster": 4, "device": 5, "vm": 6,
-    "vlan": 7, "prefix": 8,
+    "tenant": 0,
+    "site": 1,
+    "row": 2,
+    "location": 3,
+    "cluster": 4,
+    "device": 5,
+    "vm": 6,
+    "vlan": 7,
+    "prefix": 8,
 }
 
 
@@ -380,9 +387,7 @@ def _unit_rows(unit: list[str], inner: list[tuple[str, str]]) -> int:
     return max(1, len(sources), len(members) - len(sources))
 
 
-def _emit_order(
-    kids: list[Node], children: dict[str, list[Node]], fixed: list[str] | None = None
-) -> list[Node]:
+def _emit_order(kids: list[Node], children: dict[str, list[Node]], fixed: list[str] | None = None) -> list[Node]:
     """Leaves in order, then sub-containers in *reverse* order: Mermaid's layout places sibling
     subgraphs in the reverse of their definition order, so this draws them in natural order (VLAN 4
     before VLAN 60, column 0 left of column 1). ``fixed`` is a grid column's computed member order;
@@ -393,9 +398,7 @@ def _emit_order(
     else:
         ordered = sorted(kids, key=_child_key)
     containers = {n.id for n in ordered if n.id in children}
-    return [n for n in ordered if n.id not in containers] + [
-        n for n in reversed(ordered) if n.id in containers
-    ]
+    return [n for n in ordered if n.id not in containers] + [n for n in reversed(ordered) if n.id in containers]
 
 
 def _color_line(kind: str) -> str:
@@ -455,9 +458,7 @@ def render(nodes: list[Node], edges: list[Edge], direction: str = "TD") -> Diagr
     # Edges in the order their endpoints were emitted: dagre's initial ordering walks edges in
     # definition order, so this keeps the crossing-reduced order computed by ``_gridify``.
     position = {node_id: i for i, (node_id, _kind) in enumerate(leaf_ids + container_ids)}
-    for edge in sorted(
-        edges, key=lambda e: (position.get(e.src, 0), position.get(e.dst, 0), e.src, e.dst, e.label)
-    ):
+    for edge in sorted(edges, key=lambda e: (position.get(e.src, 0), position.get(e.dst, 0), e.src, e.dst, e.label)):
         link = "---" if edge.style == "line" else "-->"
         if edge.label:
             lines.append(f"{_INDENT}{edge.src} {link}|{escape_label(edge.label)}| {edge.dst}")

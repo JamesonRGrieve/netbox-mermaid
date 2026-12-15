@@ -75,8 +75,6 @@ class CloudflareCollector(Collector):
             if lb.fallback_pool_id:
                 edges.append(Edge(nid("cflb", lb.pk), nid("cfpool", lb.fallback_pool_id), "fallback"))
         for entry in CloudflareLBDefaultPool.objects.all():
-            edges.append(
-                Edge(nid("cflb", entry.load_balancer_id), nid("cfpool", entry.pool_id), "pool")
-            )
+            edges.append(Edge(nid("cflb", entry.load_balancer_id), nid("cfpool", entry.pool_id), "pool"))
 
         return nodes, edges

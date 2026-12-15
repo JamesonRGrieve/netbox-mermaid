@@ -61,9 +61,7 @@ class DatabaseCollector(Collector):
                 )
 
         for db in Database.objects.filter(server_id__in=included):
-            nodes.append(
-                Node(nid("db", db.pk), db.name, "database", parent=nid("dbserver", db.server_id))
-            )
+            nodes.append(Node(nid("db", db.pk), db.name, "database", parent=nid("dbserver", db.server_id)))
         for user in DatabaseUser.objects.filter(server_id__in=included):
             nodes.append(
                 Node(
@@ -81,9 +79,7 @@ class DatabaseCollector(Collector):
             cid = nid("galera", gnode.cluster_id)
             clusters[cid] = gnode.cluster.name
             edges.append(Edge(nid("dbserver", gnode.server_id), cid, "galera member"))
-        for pnode in PostgresClusterNode.objects.select_related("cluster").filter(
-            server_id__in=included
-        ):
+        for pnode in PostgresClusterNode.objects.select_related("cluster").filter(server_id__in=included):
             cid = nid("pgcluster", pnode.cluster_id)
             clusters[cid] = pnode.cluster.name
             edges.append(Edge(nid("dbserver", pnode.server_id), cid, "postgres member"))

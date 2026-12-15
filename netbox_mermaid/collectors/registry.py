@@ -113,9 +113,7 @@ def anchor_to(anchors: list[Node], layered: list[Node], edges: list[Edge]) -> li
         if node_id in inside:
             return inside[node_id]
         node = by_id.get(node_id)
-        result = bool(
-            node and node.parent and node.parent not in seen and nested(node.parent, seen | {node_id})
-        )
+        result = bool(node and node.parent and node.parent not in seen and nested(node.parent, seen | {node_id}))
         inside[node_id] = result
         return result
 

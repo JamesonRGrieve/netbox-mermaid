@@ -64,9 +64,7 @@ class CoreCollector(Collector):
         location_ids: set[int] = set()
         drawn_devices: set[int] = set()
 
-        devices = Device.objects.select_related(
-            "site", "location", "role", "primary_ip4", "primary_ip6"
-        )
+        devices = Device.objects.select_related("site", "location", "role", "primary_ip4", "primary_ip6")
         if scope.mode == "device":
             devices = devices.filter(pk=scope.device_id)
         elif scope.mode == "site":
@@ -92,9 +90,7 @@ class CoreCollector(Collector):
             nodes.append(Node(nid("dev", dev.pk), device_label(dev), "device", parent=parent))
             drawn_devices.add(dev.pk)
 
-        vms = VirtualMachine.objects.select_related(
-            "site", "cluster", "cluster___site", "primary_ip4", "primary_ip6"
-        )
+        vms = VirtualMachine.objects.select_related("site", "cluster", "cluster___site", "primary_ip4", "primary_ip6")
         if scope.mode == "vm":
             vms = vms.filter(pk=scope.vm_id)
         elif scope.mode == "site":

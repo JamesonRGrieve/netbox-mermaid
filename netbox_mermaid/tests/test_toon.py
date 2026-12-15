@@ -42,9 +42,7 @@ class ToonArrayTest(SimpleTestCase):
         self.assertEqual(toon.encode({"items": []}), "items[0]:")
 
     def test_uniform_objects_tabular(self):
-        out = toon.encode(
-            {"rows": [{"id": 1, "name": "a"}, {"id": 2, "name": "b"}]}
-        )
+        out = toon.encode({"rows": [{"id": 1, "name": "a"}, {"id": 2, "name": "b"}]})
         lines = out.splitlines()
         self.assertEqual(lines[0], "rows[2]{id,name}:")
         self.assertEqual(lines[1], "  1,a")

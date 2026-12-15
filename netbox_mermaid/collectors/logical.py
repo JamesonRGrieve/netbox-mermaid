@@ -66,9 +66,7 @@ class LogicalCollector(Collector):
         gateways: dict[str, list[str]] = {}  # network -> ["<ip> · <host>"]
         attached: dict[str, dict[str, str]] = {}  # host id -> {network: ip}
         host_info: dict[str, tuple[str, str, int | None]] = {}  # host id -> (name, kind, site)
-        for ip in IPAddress.objects.filter(assigned_object_id__isnull=False).prefetch_related(
-            "assigned_object"
-        ):
+        for ip in IPAddress.objects.filter(assigned_object_id__isnull=False).prefetch_related("assigned_object"):
             iface = ip.assigned_object
             device = getattr(iface, "device", None)
             vm = getattr(iface, "virtual_machine", None)
@@ -82,9 +80,7 @@ class LogicalCollector(Collector):
             else:
                 continue
             address = netaddr.IPAddress(str(ip.address.ip))
-            network = next(
-                (net for cidr, vrf, net in indexed if vrf == ip.vrf_id and address in cidr), None
-            )
+            network = next((net for cidr, vrf, net in indexed if vrf == ip.vrf_id and address in cidr), None)
             if network is None:
                 continue
             if gateway:

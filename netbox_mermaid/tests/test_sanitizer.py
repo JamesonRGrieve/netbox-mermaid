@@ -83,12 +83,8 @@ class SanitizerLeakTest(SimpleTestCase):
     def test_deterministic(self):
         n1, e1 = Sanitizer().sanitize(list(_NODES), list(_EDGES))
         n2, e2 = Sanitizer().sanitize(list(_NODES), list(_EDGES))
-        self.assertEqual(
-            [(n.id, n.label, n.parent) for n in n1], [(n.id, n.label, n.parent) for n in n2]
-        )
-        self.assertEqual(
-            [(e.src, e.dst, e.label) for e in e1], [(e.src, e.dst, e.label) for e in e2]
-        )
+        self.assertEqual([(n.id, n.label, n.parent) for n in n1], [(n.id, n.label, n.parent) for n in n2])
+        self.assertEqual([(e.src, e.dst, e.label) for e in e1], [(e.src, e.dst, e.label) for e in e2])
 
     def test_parent_remapped(self):
         # db_9 nested under dev_5 → the child's parent must point at the device's synthetic id.

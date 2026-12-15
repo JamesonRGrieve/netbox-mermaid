@@ -92,10 +92,7 @@ def _to_markdown(data: dict) -> str:
                 lines.append(f"- **{_group_title(group)}**")
             total = sum(m.get("count", 0) for m in section.get("models", []))
             anchor = _anchor(section.get("app_label", ""))
-            lines.append(
-                f"  - [{section.get('app_name')} "
-                f"(`{section.get('app_label')}`)](#{anchor}) — {total} objects"
-            )
+            lines.append(f"  - [{section.get('app_name')} (`{section.get('app_label')}`)](#{anchor}) — {total} objects")
         lines.append("")
 
     current_group = None
