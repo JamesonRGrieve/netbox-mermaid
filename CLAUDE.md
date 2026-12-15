@@ -37,6 +37,11 @@ safety feature — never weaken it.
   fields) — put per-row detail omitted from the diagram there, not in a bloated collector.
 - A cluster's site is `cluster._site` (NetBox >= 4.2 `CachedScopeMixin`); never `cluster.site` /
   `cluster__site`, which raise FieldError. `safe_collect` logs a failing collector instead of hiding it.
+- A collector reads its plugin's fields by name, so a rename or removal in that plugin breaks it, and `safe_collect`
+  turns the break into an empty section on prod. Every collector that reads a plugin's own fields gets a DB test in
+  `tests/test_collectors.py` (`PluginReaderDriftTest`) that calls `collect()` directly, and a plugin field change
+  lands with this repo's collector change (card 593: N3 renamed reticulum's host fields, N2 made webserver's
+  `cert_ref` the `certificate` FK, now drawn as a `tls` edge to the pki cert).
 - `Scope.view` picks which collectors run (`Collector.views`); `Scope.tenant_id` filters every host
   through `includes_device` / `includes_vm`, so a collector that uses them needs no tenant code.
 - Draw **containment as nesting, not edges** (tenant box → site → location → host → guest/service)

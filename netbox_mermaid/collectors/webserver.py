@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """netbox-webserver collector: WebServer (nested under its host), its VirtualHosts and PHP-FPM
-pools as nested detail, and the server→ServiceInstance link. The VirtualHost cert linkage is a
-``cert_ref`` **path string** (not a relational FK), so it is carried in ``raw_attrs`` (dropped by
-the sanitizer) rather than emitted as a cross-edge. Optional — skipped when the plugin is absent.
+pools as nested detail, the server→ServiceInstance link, and each VirtualHost's ``tls`` edge to the
+netbox-pki certificate it serves (``VirtualHost.certificate``, an FK since N2; the edge is dropped where
+the certificate isn't drawn, as outside the whole-SoT scope). Optional — skipped when the plugin is absent.
 """
 
 from __future__ import annotations
@@ -40,15 +40,9 @@ class WebServerCollector(Collector):
                 edges.append(Edge(nid("web", server.pk), nid("svc", server.service_instance_id), "service"))
 
         for vhost in VirtualHost.objects.filter(server_id__in=included):
-            nodes.append(
-                Node(
-                    nid("vhost", vhost.pk),
-                    vhost.server_name,
-                    "vhost",
-                    parent=nid("web", vhost.server_id),
-                    raw_attrs={"cert_ref": str(vhost.cert_ref or "")},
-                )
-            )
+            nodes.append(Node(nid("vhost", vhost.pk), vhost.server_name, "vhost", parent=nid("web", vhost.server_id)))
+            if vhost.certificate_id:
+                edges.append(Edge(nid("vhost", vhost.pk), nid("cert", vhost.certificate_id), "tls"))
         for pool in PHPFPMPool.objects.filter(server_id__in=included):
             nodes.append(Node(nid("fpm", pool.pk), pool.name, "fpmpool", parent=nid("web", pool.server_id)))
 

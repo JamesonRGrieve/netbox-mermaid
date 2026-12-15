@@ -320,7 +320,7 @@ def device_ref(device: object | None) -> tuple[str | None, int | None]:
 
 def dual_host_ref(obj: object) -> tuple[str | None, int | None]:
     """Return (container node id, site id) for an object anchored by the ``host_device`` /
-    ``host_vm`` pair (reticulum / meshcore nodes may sit on a device XOR a VM, or neither)."""
+    ``host_vm`` pair (meshcore companion gateways sit on a device XOR a VM, or neither)."""
     if getattr(obj, "host_device_id", None):
         return nid("dev", obj.host_device_id), getattr(obj.host_device, "site_id", None)
     if getattr(obj, "host_vm_id", None):

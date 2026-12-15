@@ -12,11 +12,16 @@ Two concerns, both DB-free (pure):
   ``HOS``) would mint colliding ids and silently merge unrelated nodes in the public-safe diagram.
 """
 
-from django.test import SimpleTestCase
+from importlib import import_module
+from typing import Any
+
+from django.test import SimpleTestCase, TestCase
 
 from netbox_mermaid.builder import _KIND_COLORS
 from netbox_mermaid.collectors.base import Edge, Node, Scope
 from netbox_mermaid.collectors.registry import COLLECTORS, anchor_to, collect_all, hosts_in_use
+from netbox_mermaid.collectors.reticulum import ReticulumCollector
+from netbox_mermaid.collectors.webserver import WebServerCollector
 from netbox_mermaid.sanitizer import _ID_ABBR
 
 
@@ -97,3 +102,39 @@ class TenantAnchoringTest(SimpleTestCase):
         kept = {n.id for n in hosts_in_use(anchors, zone, [Edge("dnszone_1__r0", "dev_1", "")])}
         self.assertEqual(kept, {"site_1", "dev_1"})
         self.assertEqual(hosts_in_use(anchors, [], []), anchors)
+
+
+class PluginReaderDriftTest(TestCase):
+    """A collector that reads a field its plugin renamed or removed must fail here. In prod, ``safe_collect`` swallows
+    the error and the plugin's section goes silently empty (card 593: N3 renamed reticulum's host fields, and N2 made
+    webserver's ``cert_ref`` the ``certificate`` FK, while these collectors still read the old names). The plugins are
+    imported as modules typed ``Any``: NetBox ships no Django stubs."""
+
+    def setUp(self) -> None:
+        testing: Any = import_module("utilities.testing")
+        self.device: Any = testing.create_test_device("mermaid-host")
+
+    def test_reticulum_node_nests_under_its_device(self) -> None:
+        rns: Any = import_module("netbox_reticulum.models")
+        net = rns.ReticulumNetwork.objects.create(name="mesh")
+        node = rns.ReticulumNode.objects.create(
+            name="n1", reticulum_network=net, identity_hash="h1", role="endpoint", device=self.device
+        )
+        nodes, edges = ReticulumCollector().collect(Scope())
+        self.assertIn(Node(f"retnode_{node.pk}", "n1", "retnode", parent=f"dev_{self.device.pk}"), nodes)
+        self.assertIn(Edge(f"retnode_{node.pk}", f"retnet_{net.pk}", "network"), edges)
+
+    def test_virtual_host_links_its_certificate(self) -> None:
+        web: Any = import_module("netbox_webserver.models")
+        pki: Any = import_module("netbox_pki.models")
+        ca = pki.PkiCertificateAuthority.objects.create(name="ca", ca_type="external")
+        cert = pki.PkiCertificate.objects.create(
+            common_name="www.example.com", ca=ca, key_ref="prod/example/pki/www/key"
+        )
+        server = web.WebServer.objects.create(name="web1", engine="apache", device=self.device)
+        vhost = web.VirtualHost.objects.create(
+            server=server, server_name="www.example.com", docroot="/var/www/html", certificate=cert
+        )
+        nodes, edges = WebServerCollector().collect(Scope())
+        self.assertIn(Node(f"vhost_{vhost.pk}", "www.example.com", "vhost", parent=f"web_{server.pk}"), nodes)
+        self.assertIn(Edge(f"vhost_{vhost.pk}", f"cert_{cert.pk}", "tls"), edges)
