@@ -58,12 +58,33 @@ include = ["netbox_mermaid*"]
 [tool.setuptools.package-data]
 # The UI template + the vendored mermaid.js + the CSP-safe init script must ship in the wheel
 # (deploy is via non-editable wheels — memory: "NetBox plugin deploy = wheels").
-netbox_mermaid = ["templates/**/*.html", "static/**/*.js"]
+netbox_mermaid = ["templates/**/*.html", "static/**/*.js", "py.typed"]
 
-[tool.black]
-line-length = 100
+[tool.ruff]
+line-length = 120
+# Django-generated migrations keep the framework's own list literals.
+extend-exclude = ["netbox_mermaid/migrations"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "netbox.settings"
 python_files = ["test_*.py"]
 addopts = "-v"
+
+# Ratchets (Code Quality and Testing; Python §3, §12): tools/ratchet.py compares every metric with .ratchet-baseline.json.
+[tool.basedpyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.13"
+include = ["netbox_mermaid", "tools"]
+exclude = ["netbox_mermaid/migrations"]
+reportUnnecessaryTypeIgnoreComment = "error"
+
+[tool.coverage.run]
+branch = true
+source = ["netbox_mermaid"]
+omit = ["*/migrations/*", "*/tests/*"]
+# Django's --parallel runner forks workers; coverage follows them and the gate combines their data.
+concurrency = ["multiprocessing"]
+parallel = true
+
+[tool.coverage.report]
+exclude_also = ["if TYPE_CHECKING:"]
