@@ -8,6 +8,7 @@ SoT report. Optional — skipped when the plugin is absent.
 
 from __future__ import annotations
 
+from importlib import import_module
 from typing import Any
 
 from .base import Collector, Edge, Node, Scope, display, host_in_scope, host_ref, nid
@@ -27,18 +28,17 @@ class ReticulumCollector(Collector):
     kind = "retnode"
 
     def collect(self, scope: Scope) -> tuple[list[Node], list[Edge]]:
-        from netbox_reticulum.models import ReticulumNetwork, ReticulumNode
+        # import_module types the models Any: NetBox ships no Django stubs, so a direct import is Unknown under --strict
+        models: Any = import_module("netbox_reticulum.models")
 
         nodes: list[Node] = []
         edges: list[Edge] = []
 
-        net: Any
         if scope.mode == "all":
-            for net in ReticulumNetwork.objects.all():
+            for net in models.ReticulumNetwork.objects.all():
                 nodes.append(Node(nid("retnet", net.pk), display(net, "name"), "retnet"))
 
-        node: Any  # NetBox ships no Django stubs: a row is typed Any, not Unknown
-        for node in ReticulumNode.objects.select_related(*_SELECT):
+        for node in models.ReticulumNode.objects.select_related(*_SELECT):
             if not host_in_scope(scope, node):
                 continue
             host_id, _ = host_ref(node)
