@@ -12,6 +12,7 @@ Two concerns, both DB-free (pure):
   ``HOS``) would mint colliding ids and silently merge unrelated nodes in the public-safe diagram.
 """
 
+from decimal import Decimal
 from importlib import import_module
 from typing import Any
 
@@ -19,9 +20,19 @@ from django.test import SimpleTestCase, TestCase
 
 from netbox_mermaid.builder import _KIND_COLORS
 from netbox_mermaid.collectors.base import Edge, Node, Scope
+from netbox_mermaid.collectors.datalink import DataLinkCollector
+from netbox_mermaid.collectors.dhcp import DhcpCollector
+from netbox_mermaid.collectors.federation import FederationCollector
+from netbox_mermaid.collectors.hostrole import HostRoleCollector
+from netbox_mermaid.collectors.meshcore import MeshCoreCollector
+from netbox_mermaid.collectors.pf import PfCollector
+from netbox_mermaid.collectors.pki import PkiCollector
 from netbox_mermaid.collectors.registry import COLLECTORS, anchor_to, collect_all, hosts_in_use
 from netbox_mermaid.collectors.reticulum import ReticulumCollector
+from netbox_mermaid.collectors.services import ServicesCollector
 from netbox_mermaid.collectors.webserver import WebServerCollector
+from netbox_mermaid.collectors.wireguard import WireGuardCollector
+from netbox_mermaid.collectors.zfs import ZfsCollector
 from netbox_mermaid.sanitizer import _ID_ABBR
 
 
@@ -138,3 +149,130 @@ class PluginReaderDriftTest(TestCase):
         nodes, edges = WebServerCollector().collect(Scope())
         self.assertIn(Node(f"vhost_{vhost.pk}", "www.example.com", "vhost", parent=f"web_{server.pk}"), nodes)
         self.assertIn(Edge(f"vhost_{vhost.pk}", f"cert_{cert.pk}", "tls"), edges)
+
+    def test_pki_collector_emits_ca_acme_and_cert_edges(self) -> None:
+        pki: Any = import_module("netbox_pki.models")
+        ca = pki.PkiCertificateAuthority.objects.create(name="ca-mermaid", ca_type="external")
+        acct = pki.ACMEAccount.objects.create(
+            ca=ca, contact_email="ops@example.com", account_key_ref="prod/example/pki/acme"
+        )
+        cert = pki.PkiCertificate.objects.create(
+            common_name="pki.example.com", ca=ca, acme_account=acct, key_ref="prod/example/pki/cert"
+        )
+        nodes, edges = PkiCollector().collect(Scope())
+        self.assertIn(Node(f"ca_{ca.pk}", "ca-mermaid", "ca"), nodes)
+        self.assertIn(Node(f"acme_{acct.pk}", "ops@example.com", "acme", parent=f"ca_{ca.pk}"), nodes)
+        self.assertIn(Node(f"cert_{cert.pk}", "pki.example.com", "cert", parent=f"ca_{ca.pk}"), nodes)
+        self.assertIn(Edge(f"cert_{cert.pk}", f"acme_{acct.pk}", "acme"), edges)
+        self.assertEqual(PkiCollector().collect(Scope(mode="device", device_id=self.device.pk)), ([], []))
+
+    def test_datalink_collector_emits_l2_configs_for_device(self) -> None:
+        dl: Any = import_module("netbox_data_link.models")
+        stp = dl.STPConfig.objects.create(device=self.device)
+        lldp = dl.LLDPConfig.objects.create(device=self.device)
+        snoop = dl.DHCPSnoopingConfig.objects.create(device=self.device)
+        nodes, edges = DataLinkCollector().collect(Scope(mode="device", device_id=self.device.pk))
+        self.assertEqual(edges, [])
+        self.assertIn(Node(f"stp_{stp.pk}", "STP", "datalink", parent=f"dev_{self.device.pk}"), nodes)
+        self.assertIn(Node(f"lldp_{lldp.pk}", "LLDP", "datalink", parent=f"dev_{self.device.pk}"), nodes)
+        self.assertIn(Node(f"dhcpsnoop_{snoop.pk}", "DHCP snooping", "datalink", parent=f"dev_{self.device.pk}"), nodes)
+
+    def test_federation_collector_emits_realm_and_peer(self) -> None:
+        fed: Any = import_module("netbox_federation.models")
+        realm = fed.FederationRealm.objects.create(name="fed1", protocol="matrix_s2s", server_name="matrix.example.com")
+        peer = fed.FederationPeer.objects.create(realm=realm, peer_domain="peer.example.org")
+        nodes, _ = FederationCollector().collect(Scope())
+        self.assertIn(Node(f"realm_{realm.pk}", "fed1", "realm", parent=None), nodes)
+        self.assertIn(Node(f"peer_{peer.pk}", "peer.example.org", "peer", parent=f"realm_{realm.pk}"), nodes)
+        self.assertEqual(FederationCollector().collect(Scope(mode="device", device_id=self.device.pk)), ([], []))
+
+    def test_meshcore_collector_emits_network_nodes_and_link(self) -> None:
+        mc: Any = import_module("netbox_meshcore.models")
+        net = mc.MeshNetwork.objects.create(
+            name="mc1",
+            region="us_ca",
+            frequency=Decimal("910.525"),
+            bandwidth=Decimal("62.5"),
+            spreading_factor=7,
+            coding_rate=5,
+        )
+        n1 = mc.MeshNode.objects.create(
+            name="mc-a", role="companion", public_key="aa" * 32, mesh_network=net, tx_power=20, host_device=self.device
+        )
+        n2 = mc.MeshNode.objects.create(
+            name="mc-b", role="repeater", public_key="bb" * 32, mesh_network=net, tx_power=20
+        )
+        mc.MeshLink.objects.create(a=n1, b=n2)
+        nodes, edges = MeshCoreCollector().collect(Scope())
+        self.assertIn(Node(f"meshnode_{n1.pk}", "mc-a", "meshnode", parent=f"dev_{self.device.pk}"), nodes)
+        self.assertIn(Node(f"meshnode_{n2.pk}", "mc-b", "meshnode", parent=f"meshnet_{net.pk}"), nodes)
+        self.assertIn(Edge(f"meshnode_{n1.pk}", f"meshnet_{net.pk}", "mesh"), edges)
+        self.assertIn(Edge(f"meshnode_{n1.pk}", f"meshnode_{n2.pk}", "link"), edges)
+
+    def test_wireguard_pf_dhcp_and_zfs_collectors(self) -> None:
+        wg: Any = import_module("netbox_wireguard.models")
+        tun = wg.WireGuardTunnel.objects.create(name="wg0", device=self.device)
+        peer = wg.WireGuardPeer.objects.create(tunnel=tun, name="wg-peer", public_key="A" * 43 + "=")
+        wg_nodes, _ = WireGuardCollector().collect(Scope(mode="device", device_id=self.device.pk))
+        self.assertIn(Node(f"wgtunnel_{tun.pk}", "wg0", "wgtunnel", parent=f"dev_{self.device.pk}"), wg_nodes)
+        self.assertIn(Node(f"wgpeer_{peer.pk}", "wg-peer", "wgpeer", parent=f"wgtunnel_{tun.pk}"), wg_nodes)
+
+        pf: Any = import_module("netbox_pf.models")
+        gw = pf.Gateway.objects.create(device=self.device, name="WAN_GW", interface="wan")
+        grp = pf.GatewayGroup.objects.create(device=self.device, name="FAILOVER")
+        pf.GatewayGroupMember.objects.create(group=grp, gateway=gw, tier=1)
+        alias = pf.Alias.objects.create(name="MermaidAlias", type="host")
+        pf_nodes, pf_edges = PfCollector().collect(Scope())
+        self.assertIn(Node(f"pfgw_{gw.pk}", "WAN_GW", "pfgw", parent=f"dev_{self.device.pk}"), pf_nodes)
+        self.assertIn(Node(f"pfalias_{alias.pk}", "MermaidAlias", "pfalias"), pf_nodes)
+        self.assertIn(Edge(f"pfgwgroup_{grp.pk}", f"pfgw_{gw.pk}", "tier 1"), pf_edges)
+
+        dhcp: Any = import_module("netbox_dhcp.models")
+        sc = dhcp.DHCPScope.objects.create(
+            device=self.device, name="lan", range_start="192.0.2.10", range_end="192.0.2.20"
+        )
+        v6 = dhcp.DHCPv6Subnet.objects.create(device=self.device, name="lan6")
+        v6p = dhcp.DHCPv6Peer.objects.create(device=self.device, name="ha6", url="http://192.0.2.2:8000/")
+        dhcp_nodes, _ = DhcpCollector().collect(Scope(mode="device", device_id=self.device.pk))
+        self.assertIn(Node(f"dhcp_{sc.pk}", "lan", "dhcp", parent=f"dev_{self.device.pk}"), dhcp_nodes)
+        self.assertIn(Node(f"dhcp6_{v6.pk}", "lan6", "dhcp", parent=f"dev_{self.device.pk}"), dhcp_nodes)
+        self.assertIn(Node(f"dhcp6peer_{v6p.pk}", "ha6", "dhcp", parent=f"dev_{self.device.pk}"), dhcp_nodes)
+
+        zfs: Any = import_module("netbox_zfs.models")
+        pool = zfs.ZFSPool.objects.create(name="tank", host=self.device)
+        exported = zfs.ZFSPool.objects.create(name="exported")
+        vdev = zfs.ZFSVdev.objects.create(pool=pool)
+        zfs_nodes, _ = ZfsCollector().collect(Scope())
+        self.assertIn(Node(f"zfspool_{pool.pk}", "tank", "zfspool", parent=f"dev_{self.device.pk}"), zfs_nodes)
+        self.assertIn(Node(f"zfspool_{exported.pk}", "exported", "zfspool", parent=None), zfs_nodes)
+        self.assertTrue(any(n.id == f"zfsvdev_{vdev.pk}" for n in zfs_nodes))
+
+    def test_services_and_hostrole_collectors(self) -> None:
+        svc: Any = import_module("netbox_services.models")
+        ct_mod: Any = import_module("django.contrib.contenttypes.models")
+        cat = svc.ServiceCatalog.objects.create(name="mermaid-app", display_name="Mermaid App")
+        dev_ct = ct_mod.ContentType.objects.get_for_model(self.device)
+        si1 = svc.ServiceInstance.objects.create(
+            catalog=cat, parent_object_type=dev_ct, parent_object_id=self.device.pk, hostname="app1.example.com"
+        )
+        si2 = svc.ServiceInstance.objects.create(
+            catalog=cat, parent_object_type=dev_ct, parent_object_id=self.device.pk, hostname="app2.example.com"
+        )
+        svc.HAMirror.objects.create(primary=si1, mirror=si2)
+        svc.Integration.objects.create(consumer=si1, provider=si2, type="db")
+        s_nodes, s_edges = ServicesCollector().collect(Scope(mode="device", device_id=self.device.pk))
+        self.assertTrue(any(n.id == f"svc_{si1.pk}" and n.parent == f"dev_{self.device.pk}" for n in s_nodes))
+        self.assertIn(Edge(f"svc_{si2.pk}", f"svc_{si1.pk}", "HA mirror"), s_edges)
+        self.assertIn(Edge(f"svc_{si1.pk}", f"svc_{si2.pk}", "db"), s_edges)
+
+        role = svc.HostRole.objects.create(name="mermaid-role", display_name="Mermaid Role")
+        assign = svc.HostRoleAssignment.objects.create(
+            role=role, target_object_type=dev_ct, target_object_id=self.device.pk
+        )
+        r_nodes, r_edges = HostRoleCollector().collect(Scope())
+        self.assertIn(Node(f"hostrole_{role.pk}", "Mermaid Role", "hostrole"), r_nodes)
+        self.assertIn(
+            Node(f"hostroleassign_{assign.pk}", "mermaid-role", "hostroleassign", parent=f"dev_{self.device.pk}"),
+            r_nodes,
+        )
+        self.assertIn(Edge(f"hostroleassign_{assign.pk}", f"hostrole_{role.pk}", "role"), r_edges)
