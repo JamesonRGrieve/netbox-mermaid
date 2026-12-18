@@ -29,6 +29,7 @@ class LbAclCollector(Collector):
     kind = "lbacl"
 
     def collect(self, scope: Scope) -> tuple[list[Node], list[Edge]]:
+        from dcim.models import Device
         from django.contrib.contenttypes.models import ContentType
         from netbox_load_balancing.models import (
             LBServiceAssignment,
@@ -37,8 +38,6 @@ class LbAclCollector(Collector):
             Pool,
         )
         from netbox_load_balancing_acl.models import LBRoutingRule
-
-        from dcim.models import Device
 
         # Which device runs each LB service.
         device_ct = ContentType.objects.get_for_model(Device)

@@ -48,9 +48,12 @@ class LogicalCollector(Collector):
         for prefix in prefixes:
             if prefix.vlan_id:
                 network_of_prefix[prefix.pk] = nid("vlan", prefix.vlan_id)
-            elif scope.tenant_id is not None and prefix.tenant_id == scope.tenant_id:
-                network_of_prefix[prefix.pk] = nid("net", prefix.pk)
-            elif scope.mode == "site" and _prefix_site(prefix) == scope.site_id:
+            elif (
+                scope.tenant_id is not None
+                and prefix.tenant_id == scope.tenant_id
+                or scope.mode == "site"
+                and _prefix_site(prefix) == scope.site_id
+            ):
                 network_of_prefix[prefix.pk] = nid("net", prefix.pk)
 
         # Address → network, longest prefix first, same VRF only.

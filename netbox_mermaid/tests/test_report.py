@@ -63,14 +63,14 @@ class ReportBuildTest(TestCase):
         self.assertEqual(parsed["report"], "netbox-sot")
 
     def test_render_markdown(self):
-        content, content_type, filename = render_report(build_report(), "markdown")
+        content, content_type, _filename = render_report(build_report(), "markdown")
         self.assertIn("text/markdown", content_type)
         self.assertTrue(content.startswith("# NetBox Source-of-Truth Report"))
         self.assertIn("rpt-host", content)
         self.assertIn("#### Device", content)
 
     def test_render_toon(self):
-        content, content_type, filename = render_report(build_report(), "toon")
+        content, _content_type, filename = render_report(build_report(), "toon")
         self.assertTrue(filename.endswith(".toon"))
         self.assertTrue(content.startswith("report: netbox-sot"))
         self.assertIn("dcim", content)
@@ -90,8 +90,8 @@ class ReportHelperTest(SimpleTestCase):
         self.assertEqual(_to_jsonsafe(None), None)
         self.assertEqual(_to_jsonsafe(decimal.Decimal("1.5")), "1.5")
         self.assertEqual(_to_jsonsafe(datetime.date(2026, 7, 17)), "2026-07-17")
-        self.assertEqual(_to_jsonsafe({"a": decimal.Decimal("2")}), {"a": "2"})
-        self.assertEqual(_to_jsonsafe([1, decimal.Decimal("2")]), [1, "2"])
+        self.assertEqual(_to_jsonsafe({"a": decimal.Decimal(2)}), {"a": "2"})
+        self.assertEqual(_to_jsonsafe([1, decimal.Decimal(2)]), [1, "2"])
 
     def test_normalize_format(self):
         self.assertEqual(normalize_format("json"), "json")

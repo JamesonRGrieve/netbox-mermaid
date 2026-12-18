@@ -9,7 +9,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 import ratchet
 from ratchet import EXIT_REGRESSION, EXIT_STALE, EXIT_TOOL, METRICS, ToolFailed, ToolRun
 

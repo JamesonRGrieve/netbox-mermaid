@@ -28,7 +28,7 @@ class NetBoxMermaidConfig(PluginConfig):
     max_version = "4.6.99"
     # Every in-house plugin is an OPTIONAL source — the collectors guard on apps.is_installed(),
     # so nothing here is a hard dependency.
-    required_plugins: list[str] = []
+    required_plugins: tuple[str, ...] = ()
 
 
 config = NetBoxMermaidConfig

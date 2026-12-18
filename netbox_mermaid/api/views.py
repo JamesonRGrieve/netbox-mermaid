@@ -31,7 +31,7 @@ _TRUE = {"1", "true", "yes", "on"}
 class DiagramAPIView(APIView):
     """``GET /api/plugins/mermaid/diagram/`` → ``{mermaid, node_count, edge_count, sanitized}``."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def get(self, request: Request) -> Response:
         sanitize = str(request.query_params.get("sanitize", "")).lower() in _TRUE
@@ -52,13 +52,14 @@ class DiagramAPIView(APIView):
 class ReportAPIView(APIView):
     """``GET /api/plugins/mermaid/report/`` → the whole SoT in the requested format."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def perform_content_negotiation(self, request: Request, force: bool = False):
         """``format`` is this endpoint's own parameter (markdown | json | toon), but DRF also reads it
         as its renderer override and 404s any value with no DRF renderer (``toon``, ``markdown``)
         before ``get`` runs. The view returns a plain ``HttpResponse``, so negotiation only has to
         not fail: force the fallback renderer instead of a 404."""
+        del force
         return super().perform_content_negotiation(request, force=True)
 
     def get(self, request: Request) -> HttpResponse:

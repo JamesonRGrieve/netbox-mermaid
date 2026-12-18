@@ -246,8 +246,8 @@ def _gridify(nodes: list[Node], edges: list[Edge], direction: str = "TD") -> _Gr
     for parent_id, kids in children.items():
         kid_ids = {k.id for k in kids}
 
-        def holder(node_id: str) -> str | None:  # the child of parent_id containing node_id
-            return next((c for c in chains.get(node_id, []) if c in kid_ids), None)
+        def holder(node_id: str, _kids: set[str] = kid_ids) -> str | None:  # the child of parent_id containing node_id
+            return next((c for c in chains.get(node_id, []) if c in _kids), None)
 
         links: dict[str, set[str]] = {k: set() for k in kid_ids}
         inner: list[tuple[str, str]] = []

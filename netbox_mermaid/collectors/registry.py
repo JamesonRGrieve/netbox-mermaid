@@ -21,12 +21,12 @@ from .dns import DnsCollector
 from .email import EmailCollector
 from .federation import FederationCollector
 from .guests import GuestsCollector
-from .logical import LogicalCollector
-from .physical import PhysicalCollector
 from .hostrole import HostRoleCollector
 from .lb_acl import LbAclCollector
+from .logical import LogicalCollector
 from .meshcore import MeshCoreCollector
 from .pf import PfCollector
+from .physical import PhysicalCollector
 from .pki import PkiCollector
 from .reticulum import ReticulumCollector
 from .services import ServicesCollector
