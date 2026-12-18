@@ -6,11 +6,15 @@ from __future__ import annotations
 from importlib import import_module
 from typing import Any
 
-from django.test import TestCase
-from django.urls import reverse
 
 
-class MermaidViewsTest(TestCase):
+_django_test: Any = import_module("django.test")
+_django_urls: Any = import_module("django.urls")
+_TestCase: Any = _django_test.TestCase
+_reverse: Any = _django_urls.reverse
+
+
+class MermaidViewsTest(_TestCase):
     user: Any
 
     @classmethod
@@ -22,7 +26,7 @@ class MermaidViewsTest(TestCase):
         self.client.force_login(self.user)
 
     def test_diagram_view_renders_default_and_scoped_modes(self) -> None:
-        url = reverse("plugins:netbox_mermaid:diagram")
+        url = _reverse("plugins:netbox_mermaid:diagram")
         for query in (
             "",
             "?view=services&sanitize=1",
@@ -35,7 +39,7 @@ class MermaidViewsTest(TestCase):
                 self.assertEqual(resp.status_code, 200)
 
     def test_report_view_renders_formats_and_downloads(self) -> None:
-        url = reverse("plugins:netbox_mermaid:report")
+        url = _reverse("plugins:netbox_mermaid:report")
         for fmt in ("markdown", "json", "toon"):
             with self.subTest(fmt=fmt):
                 resp = self.client.get(f"{url}?format={fmt}&include_empty=1")

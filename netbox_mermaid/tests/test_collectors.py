@@ -259,6 +259,7 @@ class PluginReaderDriftTest(TestCase):
             catalog=cat, parent_object_type=dev_ct, parent_object_id=self.device.pk, hostname="app2.example.com"
         )
         svc.HAMirror.objects.create(primary=si1, mirror=si2)
+        svc.IntegrationCatalog.objects.create(consumer_catalog=cat, provider_catalog=cat, type="db")
         svc.Integration.objects.create(consumer=si1, provider=si2, type="db")
         s_nodes, s_edges = ServicesCollector().collect(Scope(mode="device", device_id=self.device.pk))
         self.assertTrue(any(n.id == f"svc_{si1.pk}" and n.parent == f"dev_{self.device.pk}" for n in s_nodes))
