@@ -6,8 +6,6 @@ from __future__ import annotations
 from importlib import import_module
 from typing import Any
 
-
-
 _django_test: Any = import_module("django.test")
 _django_urls: Any = import_module("django.urls")
 _TestCase: Any = _django_test.TestCase
