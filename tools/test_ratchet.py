@@ -199,6 +199,12 @@ def test_scan_text_counts_and_skips_itself() -> None:
     assert ratchet.scan_text("README.md", text)["suppressions"] == 0
 
 
+def test_scan_text_skips_vendored_bundles_only() -> None:
+    text = "// TODO upstream\n"
+    assert ratchet.scan_text("pkg/static/lib.min.js", text)["todo_unlinked"] == 0
+    assert ratchet.scan_text("pkg/static/lib.js", text)["todo_unlinked"] == 1
+
+
 def test_scan_text_css_counts_only_outside_custom_properties() -> None:
     css = ":root { --accent: #ff0000; }\n.a { color: #00ff00 !important; background: rgb(0, 0, 0); }\n"
     counts = ratchet.scan_text("pkg/static/a.css", css)

@@ -348,16 +348,19 @@ COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|okl
 CUSTOM_PROPERTY = re.compile(r"--[\w-]+\s*:[^;}]*")
 SOURCE_SUFFIXES = frozenset({".py", ".js", ".html", ".css", ".scss"})
 STYLE_SUFFIXES = frozenset({".css", ".scss"})
+# A minified bundle is a vendored third-party build (mermaid.min.js): its markers are upstream's, not our debt.
+VENDORED_SUFFIXES = (".min.js", ".min.css")
 SELF = "tools/ratchet.py"
 SELF_TESTS = "tools/test_ratchet.py"
 SCAN_KEYS = ("suppressions", "todo_unlinked", "dry_todo", "css_important", "css_raw_colours")
 
 
 def scan_text(path: str, text: str) -> dict[str, int]:
-    """The counts one tracked file adds. The ratchet's own source and tests name the patterns, so they don't count."""
+    """The counts one tracked file adds. The ratchet's own source and tests name the patterns, so they don't count, and
+    neither do vendored minified bundles."""
     counts = dict.fromkeys(SCAN_KEYS, 0)
     suffix = Path(path).suffix
-    if path in {SELF, SELF_TESTS} or suffix not in SOURCE_SUFFIXES:
+    if path in {SELF, SELF_TESTS} or suffix not in SOURCE_SUFFIXES or path.endswith(VENDORED_SUFFIXES):
         return counts
     counts["suppressions"] = len(SUPPRESSION.findall(text))
     counts["todo_unlinked"] = len(TODO.findall(text))
