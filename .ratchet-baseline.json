@@ -1,15 +1,15 @@
 {
-    "python_type_errors": 1245,
-    "python_test_type_errors": 542,
+    "python_type_errors": 1242,
+    "python_test_type_errors": 540,
     "python_type_completeness": 62.5304,
-    "python_dead_code": 1,
-    "ruff_findings": 22,
+    "python_dead_code": 0,
+    "ruff_findings": 9,
     "suppressions": 1,
-    "todo_unlinked": 12,
+    "todo_unlinked": 0,
     "dry_todo": 0,
     "model_test_gaps": 0,
     "css_important": 0,
     "css_raw_colours": 0,
     "test_count": 95,
-    "coverage_percent": 81.97
+    "coverage_percent": 82.02
 }
