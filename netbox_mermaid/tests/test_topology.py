@@ -10,7 +10,9 @@ label, VRF-correct matching), that the views stay separate, that sanitizing the 
 address and VLAN name, and the REST surface (``tenant`` + ``view`` params).
 """
 
-from dcim.models import Cable, Interface
+from typing import ClassVar
+
+from dcim.models import Cable, Device, Interface
 from django.test import TestCase
 from ipam.models import VLAN, IPAddress, Prefix
 from tenancy.models import Tenant
@@ -21,7 +23,22 @@ from netbox_mermaid.builder import build_diagram
 from netbox_mermaid.collectors.base import Scope, nid
 
 
-def seed(test_cls: type) -> None:
+class Seeded:
+    """The attributes :func:`seed` puts on a test class."""
+
+    tenant_a: ClassVar[Tenant]
+    tenant_b: ClassVar[Tenant]
+    hv: ClassVar[Device]
+    cluster: ClassVar[Cluster]
+    router: ClassVar[Device]
+    other: ClassVar[Device]
+    vlan: ClassVar[VLAN]
+    prefix: ClassVar[Prefix]
+    vm_a: ClassVar[VirtualMachine]
+    vm_b: ClassVar[VirtualMachine]
+
+
+def seed(test_cls: type[Seeded]) -> None:
     """Build the two-tenant graph on ``test_cls`` (shared by the builder and API tests)."""
     test_cls.tenant_a = Tenant.objects.create(name="Tenant Alpha", slug="tenant-alpha")
     test_cls.tenant_b = Tenant.objects.create(name="Tenant Beta", slug="tenant-beta")
@@ -63,9 +80,9 @@ def box(mermaid: str, node_id: str) -> str:
     return "\n".join(lines[start + 1 : end])
 
 
-class TenantScopeTest(TestCase):
+class TenantScopeTest(Seeded, TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         seed(cls)
 
     def test_tenant_window_keeps_only_that_tenant(self):
@@ -96,9 +113,9 @@ class TenantScopeTest(TestCase):
         self.assertEqual(Scope.from_params({"view": "nonsense"}).view, "services")
 
 
-class PhysicalViewTest(TestCase):
+class PhysicalViewTest(Seeded, TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         seed(cls)
 
     def test_tenant_is_a_bounding_box_not_an_edge_target(self):
@@ -147,9 +164,9 @@ class PhysicalViewTest(TestCase):
         self.assertNotIn(nid("vlan", self.vlan.pk), build_diagram(Scope(view="physical")).mermaid)
 
 
-class LogicalViewTest(TestCase):
+class LogicalViewTest(Seeded, TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         seed(cls)
 
     def _vlan(self) -> str:
@@ -211,11 +228,11 @@ class LogicalViewTest(TestCase):
         self.assertEqual(diagram.edge_count, unsanitized.edge_count)
 
 
-class TopologyAPITest(APITestCase):
+class TopologyAPITest(Seeded, APITestCase):
     _URL = "/api/plugins/mermaid/diagram/"
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         seed(cls)
 
     def test_tenant_and_view_params(self):

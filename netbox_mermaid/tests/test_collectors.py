@@ -18,7 +18,7 @@ from typing import Any
 
 from django.test import SimpleTestCase, TestCase
 
-from netbox_mermaid.builder import _KIND_COLORS
+from netbox_mermaid.builder import KIND_COLORS
 from netbox_mermaid.collectors.base import Edge, Node, Scope
 from netbox_mermaid.collectors.datalink import DataLinkCollector
 from netbox_mermaid.collectors.dhcp import DhcpCollector
@@ -33,7 +33,7 @@ from netbox_mermaid.collectors.services import ServicesCollector
 from netbox_mermaid.collectors.webserver import WebServerCollector
 from netbox_mermaid.collectors.wireguard import WireGuardCollector
 from netbox_mermaid.collectors.zfs import ZfsCollector
-from netbox_mermaid.sanitizer import _ID_ABBR
+from netbox_mermaid.sanitizer import ID_ABBR
 
 
 class RegistryTest(SimpleTestCase):
@@ -67,15 +67,15 @@ class RegistryTest(SimpleTestCase):
 
 class KindAbbrUniquenessTest(SimpleTestCase):
     def test_id_abbreviations_are_unique(self):
-        abbrs = list(_ID_ABBR.values())
+        abbrs = list(ID_ABBR.values())
         dupes = {a for a in abbrs if abbrs.count(a) > 1}
         self.assertEqual(dupes, set(), f"colliding sanitizer id abbreviations: {dupes}")
 
     def test_every_coloured_kind_has_a_distinct_abbr(self):
         # A kind that has a colour is a kind a collector emits; it must map to a unique synthetic id
         # prefix so the sanitizer can't merge two kinds under one abbreviation.
-        for kind in _KIND_COLORS:
-            self.assertIn(kind, _ID_ABBR, f"kind {kind!r} missing a sanitizer id abbreviation")
+        for kind in KIND_COLORS:
+            self.assertIn(kind, ID_ABBR, f"kind {kind!r} missing a sanitizer id abbreviation")
 
 
 class TenantAnchoringTest(SimpleTestCase):

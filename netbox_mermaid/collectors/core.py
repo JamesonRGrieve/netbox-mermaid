@@ -16,13 +16,15 @@ Tenant box → Site box → Location box(es) → Devices → (physical/all views
 
 from __future__ import annotations
 
+from typing import Any
+
 from .base import VIEWS, Collector, Edge, Node, Scope, nid, vm_hosts, vm_site_id
 
 #: Views in which guests nest inside the hypervisor that runs them.
 _HOST_NESTING_VIEWS = frozenset({"physical", "services", "all"})
 
 
-def _ip(obj: object) -> str:
+def _ip(obj: Any) -> str:
     """The object's primary IPv4 (else IPv6) address without the mask, or ``""``."""
     for attr in ("primary_ip4", "primary_ip6"):
         ip = getattr(obj, attr, None)
@@ -31,14 +33,14 @@ def _ip(obj: object) -> str:
     return ""
 
 
-def device_label(dev: object) -> str:
+def device_label(dev: Any) -> str:
     """``name`` over ``role · primary IP`` (each line only when known)."""
     detail = " · ".join(p for p in (getattr(getattr(dev, "role", None), "name", ""), _ip(dev)) if p)
     name = dev.name or f"device {dev.pk}"
     return f"{name}\n{detail}" if detail else name
 
 
-def vm_label(vm: object) -> str:
+def vm_label(vm: Any) -> str:
     """``name`` over its primary IP (when it has one)."""
     name = vm.name or f"vm {vm.pk}"
     address = _ip(vm)
@@ -146,7 +148,7 @@ class CoreCollector(Collector):
 
         # Locations holding drawn devices, with their ancestor locations, nested in their site.
         if draw_hosts and location_ids:
-            wanted: dict[int, object] = {}
+            wanted: dict[int, Any] = {}
             for location in Location.objects.filter(pk__in=location_ids):
                 for item in [*location.get_ancestors(), location]:
                     wanted[item.pk] = item

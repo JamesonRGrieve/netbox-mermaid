@@ -12,6 +12,8 @@ Optional — skipped when the plugin is absent.
 
 from __future__ import annotations
 
+from typing import Any
+
 from .base import Collector, Edge, Node, Scope, display, nid
 
 
@@ -45,7 +47,7 @@ class HostRoleCollector(Collector):
         return nodes, edges
 
     @staticmethod
-    def _host_id(assign: object) -> str | None:
+    def _host_id(assign: Any) -> str | None:
         ct = getattr(assign, "target_object_type", None)
         model = ct.model if ct is not None else None
         pk = getattr(assign, "target_object_id", None)
@@ -56,7 +58,7 @@ class HostRoleCollector(Collector):
         return None
 
     @staticmethod
-    def _host_in_scope(scope: Scope, assign: object) -> bool:
+    def _host_in_scope(scope: Scope, assign: Any) -> bool:
         from .base import vm_site_id
 
         target = assign.target

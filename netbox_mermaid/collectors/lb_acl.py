@@ -43,7 +43,8 @@ class LbAclCollector(Collector):
         device_ct = ContentType.objects.get_for_model(Device)
         service_device: dict[int, int] = {}
         for assignment in LBServiceAssignment.objects.filter(assigned_object_type=device_ct):
-            service_device[assignment.service_id] = assignment.assigned_object_id
+            if assignment.assigned_object_id is not None:
+                service_device[assignment.service_id] = assignment.assigned_object_id
         devices = {
             d.pk: d
             for d in Device.objects.filter(pk__in=set(service_device.values()))
@@ -53,8 +54,8 @@ class LbAclCollector(Collector):
         listeners: dict[int, list[str]] = {}  # device pk -> ["svc: name proto :port"]
         listener_device: dict[int, int] = {}
         for listener in Listener.objects.select_related("service").order_by("service__name", "port"):
-            device = service_device.get(listener.service_id)
-            if device not in devices:
+            device = service_device.get(listener.service_id) if listener.service_id is not None else None
+            if device is None or device not in devices:
                 continue
             listener_device[listener.pk] = device
             listeners.setdefault(device, []).append(f"{listener.service.name}: {listener.name} :{listener.port}")
@@ -62,7 +63,7 @@ class LbAclCollector(Collector):
         # Pool -> (target node id, port) for each member address held by an in-scope host.
         pool_ct = ContentType.objects.get_for_model(Pool)
         pools = {p.pk: p for p in Pool.objects.all()}
-        members: dict[int, list[str]] = {}
+        members: dict[int, list[tuple[str, str, int]]] = {}
         for assignment in MemberAssignment.objects.filter(assigned_object_type=pool_ct).select_related(
             "member__ip_address"
         ):
@@ -77,7 +78,8 @@ class LbAclCollector(Collector):
                 host = ("virtualization", "virtualmachine", vm.pk)
             else:
                 continue
-            members.setdefault(assignment.assigned_object_id, []).append(host)
+            if assignment.assigned_object_id is not None:
+                members.setdefault(assignment.assigned_object_id, []).append(host)
 
         def target(host: tuple[str, str, int]) -> str:
             # The guest / device holding the member address: several instances on one host often

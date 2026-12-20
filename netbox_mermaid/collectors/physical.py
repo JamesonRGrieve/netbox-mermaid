@@ -14,6 +14,8 @@ hypervisor is known exactly inside that hypervisor's box, so this collector only
 
 from __future__ import annotations
 
+from typing import Any
+
 from .base import Collector, Edge, Node, Scope, nid, vm_hosts, vm_site_id
 
 
@@ -44,7 +46,7 @@ class PhysicalCollector(Collector):
         # so each connected device pair gets one line listing all its port pairs.
         pairs: dict[tuple[int, int], list[str]] = {}
         for cable in Cable.objects.prefetch_related("terminations__termination"):
-            ends: dict[str, list[tuple[object, str]]] = {"A": [], "B": []}
+            ends: dict[str, list[tuple[Any, str]]] = {"A": [], "B": []}
             for term in cable.terminations.all():
                 port = term.termination
                 device = getattr(port, "device", None)

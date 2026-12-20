@@ -15,7 +15,7 @@ from django.test import SimpleTestCase, TestCase
 from utilities.testing import create_test_device, create_test_virtualmachine
 
 from netbox_mermaid.report import build_report, normalize_format, render_report
-from netbox_mermaid.report.introspect import _is_secret, _to_jsonsafe
+from netbox_mermaid.report.introspect import is_secret, to_jsonsafe
 
 
 class ReportBuildTest(TestCase):
@@ -80,18 +80,18 @@ class ReportBuildTest(TestCase):
 class ReportHelperTest(SimpleTestCase):
     def test_is_secret(self):
         for name in ("password", "api_key", "wg_private_key", "auth_token", "db_secret"):
-            self.assertTrue(_is_secret(name), name)
+            self.assertTrue(is_secret(name), name)
         for name in ("name", "hostname", "openbao_path", "bao_kv_path", "public_key_ref"):
-            self.assertFalse(_is_secret(name), name)
+            self.assertFalse(is_secret(name), name)
 
     def test_to_jsonsafe(self):
-        self.assertEqual(_to_jsonsafe("s"), "s")
-        self.assertEqual(_to_jsonsafe(3), 3)
-        self.assertEqual(_to_jsonsafe(None), None)
-        self.assertEqual(_to_jsonsafe(decimal.Decimal("1.5")), "1.5")
-        self.assertEqual(_to_jsonsafe(datetime.date(2026, 7, 17)), "2026-07-17")
-        self.assertEqual(_to_jsonsafe({"a": decimal.Decimal(2)}), {"a": "2"})
-        self.assertEqual(_to_jsonsafe([1, decimal.Decimal(2)]), [1, "2"])
+        self.assertEqual(to_jsonsafe("s"), "s")
+        self.assertEqual(to_jsonsafe(3), 3)
+        self.assertEqual(to_jsonsafe(None), None)
+        self.assertEqual(to_jsonsafe(decimal.Decimal("1.5")), "1.5")
+        self.assertEqual(to_jsonsafe(datetime.date(2026, 7, 17)), "2026-07-17")
+        self.assertEqual(to_jsonsafe({"a": decimal.Decimal(2)}), {"a": "2"})
+        self.assertEqual(to_jsonsafe([1, decimal.Decimal(2)]), [1, "2"])
 
     def test_normalize_format(self):
         self.assertEqual(normalize_format("json"), "json")

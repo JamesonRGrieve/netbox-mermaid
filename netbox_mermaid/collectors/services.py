@@ -6,6 +6,8 @@ plugin is absent.
 
 from __future__ import annotations
 
+from typing import Any
+
 from .base import Collector, Edge, Node, Scope, nid, vm_site_id
 
 
@@ -49,7 +51,7 @@ class ServicesCollector(Collector):
         return nodes, edges
 
     @staticmethod
-    def _host_id(si: object) -> str | None:
+    def _host_id(si: Any) -> str | None:
         ct = getattr(si, "parent_object_type", None)
         model = ct.model if ct is not None else None
         pk = getattr(si, "parent_object_id", None)
@@ -60,7 +62,7 @@ class ServicesCollector(Collector):
         return None
 
     @staticmethod
-    def _host_in_scope(scope: Scope, si: object) -> bool:
+    def _host_in_scope(scope: Scope, si: Any) -> bool:
         host = si.parent  # GFK — resolves to the dcim.Device / virtualization.VirtualMachine
         if host is None:
             return False

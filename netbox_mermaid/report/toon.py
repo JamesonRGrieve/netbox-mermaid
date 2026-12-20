@@ -19,6 +19,7 @@ This module is standalone (no NetBox / Django imports) and fully covered by ``te
 from __future__ import annotations
 
 import math
+from typing import Any
 
 _INDENT = "  "
 _RESERVED = {"true", "false", "null"}
@@ -34,7 +35,7 @@ def encode(value: object) -> str:
     elif isinstance(value, (list, tuple)):
         _encode_array("root", list(value), 0, lines)
     else:
-        lines.append(_scalar(value))
+        lines.append(scalar(value))
     return "\n".join(lines)
 
 
@@ -55,7 +56,7 @@ def _quote(text: str) -> str:
     return f'"{escaped}"'
 
 
-def _scalar(value: object) -> str:
+def scalar(value: object) -> str:
     if value is None:
         return "null"
     if value is True:
@@ -89,7 +90,7 @@ def _key(name: str) -> str:
     return text
 
 
-def _encode_mapping(mapping: dict, depth: int, lines: list[str]) -> None:
+def _encode_mapping(mapping: dict[str, Any], depth: int, lines: list[str]) -> None:
     pad = _INDENT * depth
     for raw_key, value in mapping.items():
         key = _key(raw_key)
@@ -102,10 +103,10 @@ def _encode_mapping(mapping: dict, depth: int, lines: list[str]) -> None:
         elif isinstance(value, (list, tuple)):
             _encode_array(key, list(value), depth, lines)
         else:
-            lines.append(f"{pad}{key}: {_scalar(value)}")
+            lines.append(f"{pad}{key}: {scalar(value)}")
 
 
-def _uniform_object_keys(array: list) -> list[str] | None:
+def _uniform_object_keys(array: list[Any]) -> list[str] | None:
     """If every element is a flat object (dict of scalars) with the *same* key order, return that
     key list — the array is table-eligible. Otherwise ``None``."""
     if not array or not all(isinstance(item, dict) for item in array):
@@ -121,7 +122,7 @@ def _uniform_object_keys(array: list) -> list[str] | None:
     return keys
 
 
-def _encode_array(key: str, array: list, depth: int, lines: list[str]) -> None:
+def _encode_array(key: str, array: list[Any], depth: int, lines: list[str]) -> None:
     pad = _INDENT * depth
     count = len(array)
     if count == 0:
@@ -129,7 +130,7 @@ def _encode_array(key: str, array: list, depth: int, lines: list[str]) -> None:
         return
 
     if all(_is_scalar(item) for item in array):  # primitive array → single inline line
-        joined = ",".join(_scalar(item) for item in array)
+        joined = ",".join(scalar(item) for item in array)
         lines.append(f"{pad}{key}[{count}]: {joined}")
         return
 
@@ -139,7 +140,7 @@ def _encode_array(key: str, array: list, depth: int, lines: list[str]) -> None:
         lines.append(f"{pad}{key}[{count}]{{{cols}}}:")
         row_pad = _INDENT * (depth + 1)
         for item in array:
-            lines.append(row_pad + ",".join(_scalar(item[name]) for name in header))
+            lines.append(row_pad + ",".join(scalar(item[name]) for name in header))
         return
 
     # General fallback: YAML-style list items.
@@ -162,11 +163,11 @@ def _encode_list_item(item: object, depth: int, lines: list[str]) -> None:
     elif isinstance(item, (list, tuple)):
         nested = list(item)
         if all(_is_scalar(sub) for sub in nested):
-            joined = ",".join(_scalar(sub) for sub in nested)
+            joined = ",".join(scalar(sub) for sub in nested)
             lines.append(f"{pad}- [{len(nested)}]: {joined}")
         else:
             lines.append(f"{pad}-")
             for sub in nested:
                 _encode_list_item(sub, depth + 1, lines)
     else:
-        lines.append(f"{pad}- {_scalar(item)}")
+        lines.append(f"{pad}- {scalar(item)}")

@@ -29,7 +29,7 @@ MERMAID_INIT = (
 )
 
 # kind -> (fill, stroke, text) hex colours for classDef / subgraph style.
-_KIND_COLORS: dict[str, tuple[str, str, str]] = {
+KIND_COLORS: dict[str, tuple[str, str, str]] = {
     "site": ("#1f2933", "#9aa5b1", "#f5f7fa"),
     "device": ("#334e68", "#9fb3c8", "#f0f4f8"),
     "vm": ("#243b53", "#829ab1", "#f0f4f8"),
@@ -237,7 +237,7 @@ def _gridify(nodes: list[Node], edges: list[Edge], direction: str = "TD") -> _Gr
     chains = {n.id: chain(n.id) for n in nodes}
 
     def flow(container: str) -> str:  # the direction a container lays its children out in
-        return next((by_id[c].direction for c in chains[container] if by_id[c].direction), direction)
+        return next((d for c in chains[container] if (d := by_id[c].direction)), direction)
 
     order: dict[str, list[str]] = {}
     moved: dict[str, str] = {}
@@ -260,7 +260,7 @@ def _gridify(nodes: list[Node], edges: list[Edge], direction: str = "TD") -> _Gr
                     links[b].add(a)
                     inner.append((a, b))
             elif a or b:
-                anchored.add(a or b)  # an edge leaves the container
+                anchored.add(a or b or "")  # an edge leaves the container
 
         units: list[list[str]] = []
         seen: set[str] = set()
@@ -402,7 +402,7 @@ def _emit_order(kids: list[Node], children: dict[str, list[Node]], fixed: list[s
 
 
 def _color_line(kind: str) -> str:
-    fill, stroke, text = _KIND_COLORS.get(kind, _DEFAULT_COLOR)
+    fill, stroke, text = KIND_COLORS.get(kind, _DEFAULT_COLOR)
     return f"fill:{fill},stroke:{stroke},color:{text}"
 
 

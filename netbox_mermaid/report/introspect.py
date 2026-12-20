@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from netbox_mermaid.collectors.base import RECOVERABLE_ERRORS
 
@@ -92,25 +92,25 @@ class AppSection:
     models: list[ModelSection]
 
 
-def _is_secret(name: str) -> bool:
+def is_secret(name: str) -> bool:
     lowered = name.lower()
     return any(hint in lowered for hint in _SECRET_HINTS)
 
 
-def _to_jsonsafe(value: object) -> object:
+def to_jsonsafe(value: object) -> object:
     """Coerce a field value into something the json/markdown/toon encoders can emit. Scalars pass
     through; dates/decimals/addresses/UUIDs stringify; JSON (dict/list) fields recurse."""
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
     if isinstance(value, dict):
-        return {str(k): _to_jsonsafe(v) for k, v in value.items()}
+        return {str(k): to_jsonsafe(v) for k, v in value.items()}
     if isinstance(value, (list, tuple, set)):
-        return [_to_jsonsafe(v) for v in value]
+        return [to_jsonsafe(v) for v in value]
     # Decimal, datetime/date, UUID, netaddr IP/Network, and anything else with a sane __str__.
     return str(value)
 
 
-def _fk_value(obj: object, field: object) -> object:
+def _fk_value(obj: Any, field: Any) -> object:
     """A foreign-key / one-to-one field rendered as the related object's display string (or ``None``).
     Falls back to ``<app.model>:<pk>`` if the related row can't be stringified."""
     related_id = getattr(obj, field.attname, None)  # <name>_id
@@ -124,7 +124,7 @@ def _fk_value(obj: object, field: object) -> object:
         return f"{label}:{related_id}"
 
 
-def _field_names(model: object) -> tuple[list[str], list[str], list[str]]:
+def _field_names(model: Any) -> tuple[list[str], list[str], list[str]]:
     """Return (concrete field names to emit, FK field names for select_related, m2m field names)."""
     concrete: list[str] = []
     fk_names: list[str] = []
@@ -140,7 +140,7 @@ def _field_names(model: object) -> tuple[list[str], list[str], list[str]]:
     return concrete, fk_names, m2m_names
 
 
-def _serialize(obj: object, concrete_fields: list[str], m2m_fields: list[str]) -> dict[str, object]:
+def _serialize(obj: Any, concrete_fields: list[str], m2m_fields: list[str]) -> dict[str, object]:
     """Serialise one object to a flat, JSON-safe dict of every concrete field (+ m2m lists, +
     resolved generic-FK targets), redacting credential-valued fields."""
     meta = obj._meta
@@ -151,8 +151,8 @@ def _serialize(obj: object, concrete_fields: list[str], m2m_fields: list[str]) -
         if field.is_relation:
             value: object = _fk_value(obj, field)
         else:
-            value = _to_jsonsafe(field.value_from_object(obj))
-        if _is_secret(name) and value not in (None, "", [], {}):
+            value = to_jsonsafe(field.value_from_object(obj))
+        if is_secret(name) and value not in (None, "", [], {}):
             value = REDACTED
         data[name] = value
 
@@ -188,7 +188,7 @@ def _serialize(obj: object, concrete_fields: list[str], m2m_fields: list[str]) -
     return data
 
 
-def _collect_model(model: object) -> ModelSection:
+def _collect_model(model: Any) -> ModelSection:
     """Serialise every object of one model, guarded so a single broken model degrades to an error
     marker rather than sinking the whole report."""
     meta = model._meta
@@ -223,7 +223,7 @@ def _collect_model(model: object) -> ModelSection:
         )
 
 
-def _app_models(app_label: str) -> Iterable[object]:
+def _app_models(app_label: str) -> Iterable[Any]:
     from django.apps import apps
 
     config = apps.get_app_config(app_label)
@@ -260,7 +260,7 @@ def _build_app_section(group: str, app_label: str, *, include_empty: bool) -> Ap
     )
 
 
-def build_report(*, include_empty: bool = False) -> dict[str, object]:
+def build_report(*, include_empty: bool = False) -> dict[str, Any]:
     """Introspect the whole SoT (core apps + every in-house plugin) into one JSON-safe dict.
 
     ``include_empty`` keeps models with zero rows (off by default so the report stays tight). The

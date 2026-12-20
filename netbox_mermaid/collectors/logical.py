@@ -20,6 +20,7 @@ Drawn by ``view=logical`` and ``view=all``.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from .base import Collector, Edge, Node, Scope, nid, vm_site_id
 
@@ -150,7 +151,7 @@ class LogicalCollector(Collector):
         return nodes, edges
 
 
-def _group_site(vlan: object) -> int | None:
+def _group_site(vlan: Any) -> int | None:
     """The site a VLAN's group is scoped to, if any (``VLANGroup.scope`` is generic)."""
     group = getattr(vlan, "group", None)
     if group is None:
@@ -158,6 +159,6 @@ def _group_site(vlan: object) -> int | None:
     return getattr(group, "_site_id", None)
 
 
-def _prefix_site(prefix: object) -> int | None:
+def _prefix_site(prefix: Any) -> int | None:
     """The site a prefix is scoped to (NetBox >= 4.2 ``CachedScopeMixin`` ``_site``), if any."""
     return getattr(prefix, "_site_id", None)

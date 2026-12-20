@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django.core.exceptions import (
     AppRegistryNotReady,
@@ -287,7 +287,7 @@ def dedupe_edges(edges: Iterable[Edge]) -> list[Edge]:
 # --- host resolution (shared by every host-anchored collector) -------------------------------
 # These operate on already-loaded ORM objects only — no model imports — so they live here and
 # keep collectors DRY. A host-anchored object exposes ``device``/``virtual_machine`` FKs.
-def vm_site_id(vm: object) -> int | None:
+def vm_site_id(vm: Any) -> int | None:
     """A VM's effective site: its own ``site`` if set, else its cluster's site."""
     site_id = getattr(vm, "site_id", None)
     if site_id:
@@ -299,7 +299,7 @@ def vm_site_id(vm: object) -> int | None:
     return getattr(cluster, "_site_id", None) if cluster is not None else None
 
 
-def vm_hosts(vm: object, cluster_cache: dict[int, list[int]]) -> list[int]:
+def vm_hosts(vm: Any, cluster_cache: dict[int, list[int]]) -> list[int]:
     """Device pks that can run ``vm``: its pinned ``device``, else every device of its cluster.
 
     ``cluster_cache`` (cluster pk → device pks) is filled on first use so a loop over many VMs
@@ -317,7 +317,7 @@ def vm_hosts(vm: object, cluster_cache: dict[int, list[int]]) -> list[int]:
     return cluster_cache[cluster_id]
 
 
-def host_ref(obj: object) -> tuple[str | None, int | None]:
+def host_ref(obj: Any) -> tuple[str | None, int | None]:
     """Return (container node id, site id) for an object's host (device XOR virtual_machine)."""
     if getattr(obj, "device_id", None):
         return nid("dev", obj.device_id), getattr(obj.device, "site_id", None)
@@ -326,7 +326,7 @@ def host_ref(obj: object) -> tuple[str | None, int | None]:
     return None, None
 
 
-def host_in_scope(scope: Scope, obj: object) -> bool:
+def host_in_scope(scope: Scope, obj: Any) -> bool:
     """True when an object's host falls inside ``scope`` (device XOR virtual_machine)."""
     if scope.mode == "all":
         return True
@@ -337,7 +337,7 @@ def host_in_scope(scope: Scope, obj: object) -> bool:
     return False
 
 
-def display(obj: object, *fields: str) -> str:
+def display(obj: Any, *fields: str) -> str:
     """First truthy attribute among ``fields`` (stringified), else the object's ``str()``. Lets a
     collector prefer a short ``name``/``slug`` label but fall back to the model's own ``__str__`` for
     the many plugin models whose only display is a composite."""
@@ -348,14 +348,14 @@ def display(obj: object, *fields: str) -> str:
     return str(obj)
 
 
-def device_ref(device: object | None) -> tuple[str | None, int | None]:
+def device_ref(device: Any | None) -> tuple[str | None, int | None]:
     """Return (container node id, site id) for a plain ``device`` FK target (or ``(None, None)``)."""
     if device is None:
         return None, None
     return nid("dev", device.pk), getattr(device, "site_id", None)
 
 
-def dual_host_ref(obj: object) -> tuple[str | None, int | None]:
+def dual_host_ref(obj: Any) -> tuple[str | None, int | None]:
     """Return (container node id, site id) for an object anchored by the ``host_device`` /
     ``host_vm`` pair (meshcore companion gateways sit on a device XOR a VM, or neither)."""
     if getattr(obj, "host_device_id", None):
@@ -365,7 +365,7 @@ def dual_host_ref(obj: object) -> tuple[str | None, int | None]:
     return None, None
 
 
-def dual_host_in_scope(scope: Scope, obj: object) -> bool:
+def dual_host_in_scope(scope: Scope, obj: Any) -> bool:
     """Scope membership for a ``host_device`` / ``host_vm`` anchored object."""
     if scope.mode == "all":
         return True

@@ -29,8 +29,8 @@ safety feature — never weaken it.
   plugin reads existing objects, it does not own data.
 - Add a new **diagram** source as a **one-file drop-in**: a `Collector` subclass in `collectors/`,
   guarded by `app_label`, registered in `registry.py`. Import the source's models **inside**
-  `collect()`, never at module top. Any new `kind` needs a colour in `builder._KIND_COLORS` **and** a
-  distinct abbreviation in `sanitizer._ID_ABBR` (+ a `_GENERIC_LABEL`).
+  `collect()`, never at module top. Any new `kind` needs a colour in `builder.KIND_COLORS` **and** a
+  distinct abbreviation in `sanitizer.ID_ABBR` (+ a `_GENERIC_LABEL`).
 - The **report** needs **no** per-plugin code — it introspects generically. A new `netbox_*` plugin
   and all its models appear in the report automatically. Keep it that way: never hand-write a report
   serialiser for one model. The diagram is curated (topology only); the report is exhaustive (all
@@ -88,7 +88,7 @@ safety feature — never weaken it.
 | `collectors/{services,hostrole,database,webserver,wordpress,ai,pki,email,federation,cloudflare,lb_acl,pf,dhcp,datalink,wireguard,reticulum,meshcore,zfs,guests}.py` | one optional source each (guarded on `app_label`) |
 | `collectors/registry.py` | `COLLECTORS` list + `collect_all(scope)` — the diagram extension point |
 | `builder.py` | assemble → Mermaid `flowchart TD` (subgraph nesting, classDef/shape, escaping); `build_diagram(scope, sanitize)` orchestrator |
-| `sanitizer.py` | `Sanitizer` — public-safe deterministic redaction. Every emitted `kind` needs a **distinct** `_ID_ABBR` (the counter is per-kind; a shared abbr mints colliding synthetic ids) — `tests/test_collectors.py` enforces this |
+| `sanitizer.py` | `Sanitizer` — public-safe deterministic redaction. Every emitted `kind` needs a **distinct** `ID_ABBR` (the counter is per-kind; a shared abbr mints colliding synthetic ids) — `tests/test_collectors.py` enforces this |
 | `report/introspect.py` | **generic** SoT introspection: walks every model of the core apps + every installed `netbox_*` plugin, serialises all fields → one JSON-safe dict. No per-plugin code |
 | `report/toon.py` | standalone TOON encoder (no NetBox imports) — tabular uniform-object arrays, inline primitive arrays, `-` list fallback |
 | `report/render.py` | `render_report(data, fmt)` → `(content, content_type, filename)` for markdown / json / toon |

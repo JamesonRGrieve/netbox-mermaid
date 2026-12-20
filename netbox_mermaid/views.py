@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from django.http import HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.generic import View
 
@@ -27,7 +27,7 @@ class DiagramView(View):
 
     template_name = "netbox_mermaid/diagram.html"
 
-    def get(self, request):
+    def get(self, request: HttpRequest) -> HttpResponse:
         sanitize = request.GET.get("sanitize", "").lower() in _TRUE
         scope = Scope.from_params(request.GET)
         diagram = build_diagram(scope=scope, sanitize=sanitize)
@@ -48,7 +48,7 @@ class ReportView(View):
 
     template_name = "netbox_mermaid/report.html"
 
-    def get(self, request):
+    def get(self, request: HttpRequest) -> HttpResponse:
         fmt = normalize_format(request.GET.get("format"))
         include_empty = request.GET.get("include_empty", "").lower() in _TRUE
         data = build_report(include_empty=include_empty)

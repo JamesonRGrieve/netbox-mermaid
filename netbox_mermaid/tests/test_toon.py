@@ -11,26 +11,26 @@ from netbox_mermaid.report import toon
 
 class ToonScalarTest(SimpleTestCase):
     def test_bare_scalars(self):
-        self.assertEqual(toon._scalar("plain"), "plain")
-        self.assertEqual(toon._scalar("with space"), "with space")
-        self.assertEqual(toon._scalar(42), "42")
-        self.assertEqual(toon._scalar(True), "true")
-        self.assertEqual(toon._scalar(False), "false")
-        self.assertEqual(toon._scalar(None), "null")
+        self.assertEqual(toon.scalar("plain"), "plain")
+        self.assertEqual(toon.scalar("with space"), "with space")
+        self.assertEqual(toon.scalar(42), "42")
+        self.assertEqual(toon.scalar(True), "true")
+        self.assertEqual(toon.scalar(False), "false")
+        self.assertEqual(toon.scalar(None), "null")
 
     def test_quoted_when_ambiguous(self):
         # Reserved words, numeric-looking strings, empties, and structural chars must be quoted so a
         # decoder can't mistake them for a bool/number/delimiter.
-        self.assertEqual(toon._scalar("true"), '"true"')
-        self.assertEqual(toon._scalar("42"), '"42"')
-        self.assertEqual(toon._scalar(""), '""')
-        self.assertEqual(toon._scalar("trailing "), '"trailing "')
-        self.assertEqual(toon._scalar("a,b"), '"a,b"')
-        self.assertEqual(toon._scalar("a:b"), '"a:b"')
+        self.assertEqual(toon.scalar("true"), '"true"')
+        self.assertEqual(toon.scalar("42"), '"42"')
+        self.assertEqual(toon.scalar(""), '""')
+        self.assertEqual(toon.scalar("trailing "), '"trailing "')
+        self.assertEqual(toon.scalar("a,b"), '"a,b"')
+        self.assertEqual(toon.scalar("a:b"), '"a:b"')
 
     def test_quote_escaping(self):
-        self.assertEqual(toon._scalar('he said "hi"'), '"he said \\"hi\\""')
-        self.assertEqual(toon._scalar("line\nbreak"), '"line\\nbreak"')
+        self.assertEqual(toon.scalar('he said "hi"'), '"he said \\"hi\\""')
+        self.assertEqual(toon.scalar("line\nbreak"), '"line\\nbreak"')
 
 
 class ToonArrayTest(SimpleTestCase):

@@ -10,6 +10,7 @@ it. All three consume the same dict, so a new plugin never touches this module.
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from . import toon
 
@@ -35,7 +36,7 @@ def normalize_format(value: str | None) -> str:
     return FORMATS.get((value or "").strip().lower(), DEFAULT_FORMAT)
 
 
-def render_report(data: dict, fmt: str) -> tuple[str, str, str]:
+def render_report(data: dict[str, Any], fmt: str) -> tuple[str, str, str]:
     """Render ``data`` in ``fmt`` (canonical). Returns ``(content, content_type, filename)``."""
     canonical = normalize_format(fmt)
     if canonical == "json":
@@ -60,7 +61,7 @@ def _cell(value: object) -> str:
     return text.replace("\\", "\\\\").replace("|", "\\|").replace("\n", "<br>")
 
 
-def _to_markdown(data: dict) -> str:
+def _to_markdown(data: dict[str, Any]) -> str:
     summary = data.get("summary", {}) or {}
     lines: list[str] = ["# NetBox Source-of-Truth Report", ""]
     generated = data.get("generated")

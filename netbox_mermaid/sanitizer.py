@@ -88,7 +88,7 @@ _GENERIC_LABEL: dict[str, str] = {
 }
 
 # kind -> synthetic id abbreviation (hides the real pk while keeping the kind legible).
-_ID_ABBR: dict[str, str] = {
+ID_ABBR: dict[str, str] = {
     "site": "S",
     "location": "LOC",
     "device": "H",
@@ -223,7 +223,7 @@ class Sanitizer:
     def _redact_node(self, node: Node) -> tuple[str, str]:
         self._counter[node.kind] += 1
         index = self._counter[node.kind]
-        abbr = _ID_ABBR.get(node.kind, node.kind[:3].upper())
+        abbr = ID_ABBR.get(node.kind, node.kind[:3].upper())
         new_id = f"{abbr}{index}"
         base = _GENERIC_LABEL.get(node.kind, node.kind.replace("_", " ").title())
         suffix = _letter_suffix(index) if node.kind == "tenant" else str(index)
