@@ -189,21 +189,21 @@ class HostHelperTest(SimpleTestCase):
 
 
 class _Fine(Collector):
-    kind = "fine"
+    kind: str = "fine"
 
     def collect(self, scope: Scope) -> tuple[list[Node], list[Edge]]:
         return [Node("fine_1", "Fine", "fine")], []
 
 
 class _Absent(Collector):
-    app_label = "mm_not_installed"
+    app_label: str = "mm_not_installed"
 
     def collect(self, scope: Scope) -> tuple[list[Node], list[Edge]]:
         raise AssertionError("an unavailable collector must not be collected")
 
 
 class _Present(_Fine):
-    app_label = "dcim"
+    app_label: str = "dcim"
 
 
 class _Raises(Collector):

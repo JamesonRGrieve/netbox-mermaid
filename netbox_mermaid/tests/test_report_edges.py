@@ -22,10 +22,10 @@ from netbox_mermaid.report.introspect import REDACTED, collect_model, fk_value
 class _BrokenMeta:
     """Just the ``Model._meta`` attributes ``collect_model`` reads."""
 
-    label_lower = "mm.broken"
-    verbose_name_plural = "brokens"
-    model_name = "broken"
-    object_name = "Broken"
+    label_lower: str = "mm.broken"
+    verbose_name_plural: str = "brokens"
+    model_name: str = "broken"
+    object_name: str = "Broken"
     concrete_fields: ClassVar[list[Any]] = []
     many_to_many: ClassVar[list[Any]] = []
 
