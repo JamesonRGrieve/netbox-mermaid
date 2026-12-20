@@ -81,3 +81,18 @@ class DnsZoneTest(TestCase):
         self.assertIn(Edge(by_label["A 198.51.100.20\napp"], nid("vm", guest.pk), ""), edges)
         # No host holds the proxied record's address, so it points nowhere.
         self.assertNotIn(by_label["A 203.0.113.7 (Cloudflare, proxied)\ncdn"], {e.src for e in edges})
+
+    def test_a_zone_resolving_only_to_hosts_outside_the_window_is_not_drawn(self) -> None:
+        elsewhere = create_test_device("mm-dns-elsewhere")
+        self.assertEqual(DnsCollector().collect(Scope(mode="device", device_id=elsewhere.pk)), ([], []))
+
+    def test_without_netbox_cloudflare_only_the_dns_records_are_drawn(self) -> None:
+        registry: Any = apps
+        registry.set_available_apps([c.name for c in registry.get_app_configs() if c.name != "netbox_cloudflare"])
+        try:
+            nodes, _ = DnsCollector().collect(Scope())
+        finally:
+            registry.unset_available_apps()
+        labels = {n.label for n in nodes}
+        self.assertIn("A 198.51.100.10\n@ · www", labels)
+        self.assertFalse([label for label in labels if "Cloudflare" in label])

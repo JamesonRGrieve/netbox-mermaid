@@ -20,9 +20,6 @@ from typing import Any
 
 from .base import VIEWS, Collector, Edge, Node, Scope, nid, vm_hosts, vm_site_id
 
-#: Views in which guests nest inside the hypervisor that runs them.
-_HOST_NESTING_VIEWS = frozenset({"physical", "services", "all"})
-
 
 def _ip(obj: Any) -> str:
     """The object's primary IPv4 (else IPv6) address without the mask, or ``""``."""
@@ -61,7 +58,6 @@ class CoreCollector(Collector):
 
         nodes: list[Node] = []
         draw_hosts = scope.view != "logical"
-        nest_guests = scope.view in _HOST_NESTING_VIEWS
         site_ids: set[int] = set()
         location_ids: set[int] = set()
         drawn_devices: set[int] = set()
@@ -111,10 +107,9 @@ class CoreCollector(Collector):
             if not draw_hosts:
                 continue
             parent = nid("site", site_id) if site_id else None
-            if nest_guests:
-                hosts = vm_hosts(vm, cluster_hosts)
-                if len(hosts) == 1 and hosts[0] in drawn_devices:
-                    parent = nid("dev", hosts[0])
+            hosts = vm_hosts(vm, cluster_hosts)
+            if len(hosts) == 1 and hosts[0] in drawn_devices:
+                parent = nid("dev", hosts[0])
             nodes.append(Node(nid("vm", vm.pk), vm_label(vm), "vm", parent=parent))
 
         # Sites. A tenant filter draws only the sites holding that tenant's hosts (never every
