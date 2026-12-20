@@ -131,7 +131,7 @@ class CoreCollector(Collector):
         for site in sites:
             if tenant_box:
                 parent = tenant_box
-            elif site.tenant_id:
+            elif site.tenant_id and site.tenant is not None:
                 parent = nid("tenant", site.tenant_id)
                 tenants[site.tenant_id] = site.tenant.name
             else:
@@ -150,7 +150,8 @@ class CoreCollector(Collector):
         if draw_hosts and location_ids:
             wanted: dict[int, Any] = {}
             for location in Location.objects.filter(pk__in=location_ids):
-                for item in [*location.get_ancestors(), location]:
+                ancestors: list[Any] = list(location.get_ancestors())
+                for item in [*ancestors, location]:
                     wanted[item.pk] = item
             for location in wanted.values():
                 if location.parent_id and location.parent_id in wanted:

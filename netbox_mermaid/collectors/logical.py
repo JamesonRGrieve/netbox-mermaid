@@ -132,7 +132,7 @@ class LogicalCollector(Collector):
                 continue  # VLAN-less prefixes are drawn only when something is on them
             site_id = _prefix_site(prefix)
             parent = nid("site", site_id) if site_id else None
-            title = f"{prefix.prefix} ({prefix.vrf.name})" if prefix.vrf_id else str(prefix.prefix)
+            title = f"{prefix.prefix} ({prefix.vrf.name})" if prefix.vrf is not None else str(prefix.prefix)
             nodes.append(Node(network, label(title, network, with_cidrs=False), "vlan", parent=parent))
             drawn.add(network)
 

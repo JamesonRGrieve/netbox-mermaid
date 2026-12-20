@@ -11,6 +11,8 @@ _URL = "/api/plugins/mermaid/diagram/"
 
 
 class DiagramAPITest(APITestCase):
+    header: dict[str, str]
+
     @classmethod
     def setUpTestData(cls):
         create_test_device("mm-api-host")

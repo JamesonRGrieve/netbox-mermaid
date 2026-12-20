@@ -14,6 +14,8 @@ _URL = "/api/plugins/mermaid/report/"
 
 
 class ReportAPITest(APITestCase):
+    header: dict[str, str]
+
     @classmethod
     def setUpTestData(cls):
         create_test_device("rpt-api-host")

@@ -229,6 +229,7 @@ class LogicalViewTest(Seeded, TestCase):
 
 
 class TopologyAPITest(Seeded, APITestCase):
+    header: dict[str, str]
     _URL = "/api/plugins/mermaid/diagram/"
 
     @classmethod
