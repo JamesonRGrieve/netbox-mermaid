@@ -95,7 +95,7 @@ class ComponentGridTest(TestCase):
 
     def _nodes(self) -> tuple[list[Node], list[Edge]]:
         nodes = [Node("site_1", "S", "site")]
-        edges = []
+        edges: list[Edge] = []
         for i in range(1, 9):
             nodes += [
                 Node(f"vlan_{i}", f"VLAN {i}", "vlan", parent="site_1"),

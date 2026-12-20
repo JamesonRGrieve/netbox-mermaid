@@ -62,11 +62,11 @@ def _cell(value: object) -> str:
 
 
 def _to_markdown(data: dict[str, Any]) -> str:
-    summary = data.get("summary", {}) or {}
+    summary: dict[str, Any] = data.get("summary") or {}
     lines: list[str] = ["# NetBox Source-of-Truth Report", ""]
     generated = data.get("generated")
     version = data.get("netbox_version")
-    meta_bits = []
+    meta_bits: list[str] = []
     if generated:
         meta_bits.append(f"**Generated:** {generated}")
     if version:
@@ -79,7 +79,7 @@ def _to_markdown(data: dict[str, Any]) -> str:
     lines.append("  \n".join(meta_bits))
     lines.append("")
 
-    sections = data.get("sections", []) or []
+    sections: list[dict[str, Any]] = data.get("sections") or []
 
     # Contents index — one bullet per app with its object total.
     if sections:
@@ -91,7 +91,7 @@ def _to_markdown(data: dict[str, Any]) -> str:
             if group != current_group:
                 current_group = group
                 lines.append(f"- **{_group_title(group)}**")
-            total = sum(m.get("count", 0) for m in section.get("models", []))
+            total = sum(m.get("count", 0) for m in _models(section))
             anchor = _anchor(section.get("app_label", ""))
             lines.append(f"  - [{section.get('app_name')} (`{section.get('app_label')}`)](#{anchor}) — {total} objects")
         lines.append("")
@@ -108,15 +108,15 @@ def _to_markdown(data: dict[str, Any]) -> str:
             f' <a id="{_anchor(section.get("app_label", ""))}"></a>'
         )
         lines.append("")
-        for model in section.get("models", []):
+        for model in _models(section):
             lines.append(f"#### {model.get('model')} — `{model.get('label')}` ({model.get('count')})")
             lines.append("")
             if model.get("error"):
                 lines.append(f"> ⚠️ could not introspect: {model['error']}")
                 lines.append("")
                 continue
-            objects = model.get("objects", [])
-            fields = model.get("fields", [])
+            objects: list[dict[str, Any]] = model.get("objects") or []
+            fields: list[str] = model.get("fields") or []
             if not objects or not fields:
                 lines.append("_none_")
                 lines.append("")
@@ -128,6 +128,10 @@ def _to_markdown(data: dict[str, Any]) -> str:
             lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _models(section: dict[str, Any]) -> list[dict[str, Any]]:
+    return section.get("models") or []
 
 
 def _group_title(group: object) -> str:

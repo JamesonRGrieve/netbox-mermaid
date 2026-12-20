@@ -19,7 +19,7 @@ This module is standalone (no NetBox / Django imports) and fully covered by ``te
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, cast
 
 _INDENT = "  "
 _RESERVED = {"true", "false", "null"}
@@ -31,9 +31,9 @@ def encode(value: object) -> str:
     """Encode a JSON-safe value (dict / list / scalar) as TOON text (no trailing newline)."""
     lines: list[str] = []
     if isinstance(value, dict):
-        _encode_mapping(value, 0, lines)
+        _encode_mapping(cast("dict[str, Any]", value), 0, lines)
     elif isinstance(value, (list, tuple)):
-        _encode_array("root", list(value), 0, lines)
+        _encode_array("root", list(cast("list[Any]", value)), 0, lines)
     else:
         lines.append(scalar(value))
     return "\n".join(lines)
@@ -97,11 +97,11 @@ def _encode_mapping(mapping: dict[str, Any], depth: int, lines: list[str]) -> No
         if isinstance(value, dict):
             if value:
                 lines.append(f"{pad}{key}:")
-                _encode_mapping(value, depth + 1, lines)
+                _encode_mapping(cast("dict[str, Any]", value), depth + 1, lines)
             else:
                 lines.append(f"{pad}{key}:")
         elif isinstance(value, (list, tuple)):
-            _encode_array(key, list(value), depth, lines)
+            _encode_array(key, list(cast("list[Any]", value)), depth, lines)
         else:
             lines.append(f"{pad}{key}: {scalar(value)}")
 
@@ -156,12 +156,12 @@ def _encode_list_item(item: object, depth: int, lines: list[str]) -> None:
             lines.append(f"{pad}-")
             return
         inner: list[str] = []
-        _encode_mapping(item, 0, inner)
+        _encode_mapping(cast("dict[str, Any]", item), 0, inner)
         for index, line in enumerate(inner):
             prefix = f"{pad}- " if index == 0 else f"{pad}  "
             lines.append(prefix + line)
     elif isinstance(item, (list, tuple)):
-        nested = list(item)
+        nested: list[Any] = list(cast("list[Any]", item))
         if all(_is_scalar(sub) for sub in nested):
             joined = ",".join(scalar(sub) for sub in nested)
             lines.append(f"{pad}- [{len(nested)}]: {joined}")

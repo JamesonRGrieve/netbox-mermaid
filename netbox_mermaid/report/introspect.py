@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from netbox_mermaid.collectors.base import RECOVERABLE_ERRORS
 
@@ -103,9 +103,9 @@ def to_jsonsafe(value: object) -> object:
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
     if isinstance(value, dict):
-        return {str(k): to_jsonsafe(v) for k, v in value.items()}
+        return {str(k): to_jsonsafe(v) for k, v in cast("dict[Any, Any]", value).items()}
     if isinstance(value, (list, tuple, set)):
-        return [to_jsonsafe(v) for v in value]
+        return [to_jsonsafe(v) for v in cast("Iterable[Any]", value)]
     # Decimal, datetime/date, UUID, netaddr IP/Network, and anything else with a sane __str__.
     return str(value)
 

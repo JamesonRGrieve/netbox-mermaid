@@ -267,7 +267,8 @@ def _gridify(nodes: list[Node], edges: list[Edge], direction: str = "TD") -> _Gr
         for kid in sorted(kids, key=_child_key):
             if kid.id in seen:
                 continue
-            unit, stack = [], [kid.id]
+            unit: list[str] = []
+            stack = [kid.id]
             while stack:
                 cur = stack.pop()
                 if cur not in seen:
@@ -317,7 +318,7 @@ def _gridify(nodes: list[Node], edges: list[Edge], direction: str = "TD") -> _Gr
     # A container left without a direction is laid out by Mermaid in a direction of its own choosing
     # (not reliably its parent's), so every gridded container is pinned to the flow its columns
     # were built for.
-    rebuilt = []
+    rebuilt: list[Node] = []
     for n in nodes:
         if n.id in moved:
             n = replace(n, parent=moved[n.id], direction=n.direction or ("TB" if n.id in children else None))
@@ -364,9 +365,9 @@ def _unit_order(unit: list[str], inner: list[tuple[str, str]], by_id: dict[str, 
         return sum(1 for i, (a1, b1) in enumerate(segs) for a2, b2 in segs[i + 1 :] if (a1 - a2) * (b1 - b2) < 0)
 
     # Two-layer barycenter sweeps (sources ↔ targets), keeping the order with fewest crossings.
-    left = placed
-    right = sorted(targets, key=lambda t: (mean(t, {n: i for i, n in enumerate(left)}, len(left)), key(t)))
-    best = (crossings(left, right), left, right)
+    left: list[str] = placed
+    right: list[str] = sorted(targets, key=lambda t: (mean(t, {n: i for i, n in enumerate(left)}, len(left)), key(t)))
+    best: tuple[int, list[str], list[str]] = (crossings(left, right), left, right)
     for _ in range(8):
         ri = {n: i for i, n in enumerate(right)}
         left = sorted(left, key=lambda n: (mean(n, ri, len(right)), key(n)))
