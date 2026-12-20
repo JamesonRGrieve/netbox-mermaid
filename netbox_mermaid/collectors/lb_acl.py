@@ -88,14 +88,15 @@ class LbAclCollector(Collector):
             return nid("dev" if model == "device" else "vm", pk)
 
         routes: dict[tuple[int, int], set[str]] = {}  # (device, pool) -> hostnames
-        for rule in LBRoutingRule.objects.filter(listener_id__in=listener_device, target_pool__isnull=False):
+        rules = LBRoutingRule.objects.filter(listener_id__in=listener_device)
+        for rule, pool_id in [(r, r.target_pool_id) for r in rules if r.target_pool_id is not None]:
             if rule.match_type == "host_matches" and rule.pattern and not rule.negate:
                 name = rule.pattern
             elif rule.action_type == "default_backend":
                 name = "(default)"
             else:
                 continue
-            routes.setdefault((listener_device[rule.listener_id], rule.target_pool_id), set()).add(name)
+            routes.setdefault((listener_device[rule.listener_id], pool_id), set()).add(name)
 
         nodes: list[Node] = []
         edges: list[Edge] = []
