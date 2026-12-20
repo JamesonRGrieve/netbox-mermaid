@@ -15,6 +15,8 @@ These are plain DRF ``APIView``\\ s (there is no model to expose as a ``ModelVie
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from django.http import HttpResponse
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
@@ -25,13 +27,19 @@ from ..builder import build_diagram
 from ..collectors.base import Scope
 from ..report import build_report, normalize_format, render_report
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from rest_framework.permissions import BasePermission, OperandHolder, SingleOperandHolder
+    from rest_framework.renderers import BaseRenderer
+
 _TRUE = {"1", "true", "yes", "on"}
 
 
 class DiagramAPIView(APIView):
     """``GET /api/plugins/mermaid/diagram/`` → ``{mermaid, node_count, edge_count, sanitized}``."""
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes: Sequence[type[BasePermission] | OperandHolder | SingleOperandHolder] = (IsAuthenticated,)
 
     def get(self, request: Request) -> Response:
         sanitize = str(request.query_params.get("sanitize", "")).lower() in _TRUE
@@ -52,9 +60,9 @@ class DiagramAPIView(APIView):
 class ReportAPIView(APIView):
     """``GET /api/plugins/mermaid/report/`` → the whole SoT in the requested format."""
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes: Sequence[type[BasePermission] | OperandHolder | SingleOperandHolder] = (IsAuthenticated,)
 
-    def perform_content_negotiation(self, request: Request, force: bool = False):
+    def perform_content_negotiation(self, request: Request, force: bool = False) -> tuple[BaseRenderer, str]:
         """``format`` is this endpoint's own parameter (markdown | json | toon), but DRF also reads it
         as its renderer override and 404s any value with no DRF renderer (``toon``, ``markdown``)
         before ``get`` runs. The view returns a plain ``HttpResponse``, so negotiation only has to

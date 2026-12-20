@@ -24,7 +24,7 @@ class PhysicalCollector(Collector):
 
     app_label = ""  # core models, always present
     kind = "physical"
-    views = frozenset({"physical", "all"})
+    views: frozenset[str] = frozenset({"physical", "all"})
 
     def collect(self, scope: Scope) -> tuple[list[Node], list[Edge]]:
         from dcim.models import Cable

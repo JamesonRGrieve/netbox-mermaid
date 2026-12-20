@@ -40,7 +40,11 @@ _LEAKS = [
 
 
 class SanitizerLeakTest(SimpleTestCase):
-    def setUp(self):
+    nodes: list[Node]
+    edges: list[Edge]
+    blob: str
+
+    def setUp(self) -> None:
         self.nodes, self.edges = Sanitizer().sanitize(list(_NODES), list(_EDGES))
         self.blob = "\n".join(
             [n.id for n in self.nodes]
@@ -50,25 +54,25 @@ class SanitizerLeakTest(SimpleTestCase):
             + [e.dst for e in self.edges]
         )
 
-    def test_no_identifying_data_survives(self):
+    def test_no_identifying_data_survives(self) -> None:
         for leak in _LEAKS:
             self.assertNotIn(leak, self.blob, f"sanitized output leaked {leak!r}")
 
-    def test_real_pks_replaced_with_synthetic_ids(self):
+    def test_real_pks_replaced_with_synthetic_ids(self) -> None:
         for node in self.nodes:
             self.assertNotIn("_5", node.id)
             self.assertNotIn("_9", node.id)
 
-    def test_counts_preserved(self):
+    def test_counts_preserved(self) -> None:
         self.assertEqual(len(self.nodes), len(_NODES))
         self.assertEqual(len(self.edges), len(_EDGES))
 
-    def test_email_placeholder_present(self):
+    def test_email_placeholder_present(self) -> None:
         # The e-mail lives in an edge label (edge labels keep their verb, only sensitive spans are
         # scrubbed) so it must surface as the «email» placeholder.
         self.assertIn("«email»", self.blob)
 
-    def test_same_value_maps_to_same_label(self):
+    def test_same_value_maps_to_same_label(self) -> None:
         # The hostname appears in both the device node label and an edge label; both must resolve to
         # the SAME generic token.
         device = next(n for n in self.nodes if n.kind == "device")
@@ -76,17 +80,17 @@ class SanitizerLeakTest(SimpleTestCase):
         self.assertIn(device.label, host_edge.label)
         self.assertNotIn(_HOSTNAME, host_edge.label)
 
-    def test_tenant_uses_letter_suffix(self):
+    def test_tenant_uses_letter_suffix(self) -> None:
         tenant = next(n for n in self.nodes if n.kind == "tenant")
         self.assertEqual(tenant.label, "Tenant A")
 
-    def test_deterministic(self):
+    def test_deterministic(self) -> None:
         n1, e1 = Sanitizer().sanitize(list(_NODES), list(_EDGES))
         n2, e2 = Sanitizer().sanitize(list(_NODES), list(_EDGES))
         self.assertEqual([(n.id, n.label, n.parent) for n in n1], [(n.id, n.label, n.parent) for n in n2])
         self.assertEqual([(e.src, e.dst, e.label) for e in e1], [(e.src, e.dst, e.label) for e in e2])
 
-    def test_parent_remapped(self):
+    def test_parent_remapped(self) -> None:
         # db_9 nested under dev_5 → the child's parent must point at the device's synthetic id.
         device = next(n for n in self.nodes if n.kind == "device")
         dbserver = next(n for n in self.nodes if n.kind == "dbserver")
@@ -96,7 +100,7 @@ class SanitizerLeakTest(SimpleTestCase):
 class HostnameScrubTest(SimpleTestCase):
     """Load-balancer lines carry the hostnames they route: those must not survive sanitizing."""
 
-    def test_routed_hostnames_scrubbed_from_edge_labels(self):
+    def test_routed_hostnames_scrubbed_from_edge_labels(self) -> None:
         nodes = [Node("lb_1", "HAProxy", "lblistener"), Node("vm_2", "app", "vm")]
         edges = [Edge("lb_1", "vm_2", "auth.client.example\nwww.client.example.\n→ :80")]
         _nodes, clean = Sanitizer().sanitize(nodes, edges)
@@ -104,7 +108,7 @@ class HostnameScrubTest(SimpleTestCase):
         self.assertIn("«host»", clean[0].label)
         self.assertIn("→ :80", clean[0].label)  # ports are not identifying
 
-    def test_port_and_path_labels_untouched(self):
+    def test_port_and_path_labels_untouched(self) -> None:
         nodes = [Node("dev_1", "a", "device"), Node("dev_2", "b", "device")]
         edges = [Edge("dev_1", "dev_2", "nic0 ↔ 1/46", style="line")]
         _nodes, clean = Sanitizer().sanitize(nodes, edges)

@@ -52,7 +52,7 @@ class CoreCollector(Collector):
 
     app_label = ""  # core is always present
     kind = "core"
-    views = frozenset(VIEWS)  # the structural spine every view hangs from
+    views: frozenset[str] = frozenset(VIEWS)  # the structural spine every view hangs from
 
     def collect(self, scope: Scope) -> tuple[list[Node], list[Edge]]:
         from dcim.models import Device, Location, Site

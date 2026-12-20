@@ -3,28 +3,25 @@
 
 from __future__ import annotations
 
-from importlib import import_module
-from typing import Any
+from typing import ClassVar
 
-_django_test: Any = import_module("django.test")
-_django_urls: Any = import_module("django.urls")
-_TestCase: Any = _django_test.TestCase
-_reverse: Any = _django_urls.reverse
+from django.test import TestCase
+from django.urls import reverse
+from users.models import User
 
 
-class MermaidViewsTest(_TestCase):
-    user: Any
+class MermaidViewsTest(TestCase):
+    user: ClassVar[User]
 
     @classmethod
     def setUpTestData(cls) -> None:
-        users_mod: Any = import_module("users.models")
-        cls.user = users_mod.User.objects.create_superuser("mermaid-viewer", "mv@example.com", "pass")
+        cls.user = User.objects.create_superuser("mermaid-viewer", "mv@example.com", "pass")
 
     def setUp(self) -> None:
         self.client.force_login(self.user)
 
     def test_diagram_view_renders_default_and_scoped_modes(self) -> None:
-        url = _reverse("plugins:netbox_mermaid:diagram")
+        url = reverse("plugins:netbox_mermaid:diagram")
         for query in (
             "",
             "?view=services&sanitize=1",
@@ -37,7 +34,7 @@ class MermaidViewsTest(_TestCase):
                 self.assertEqual(resp.status_code, 200)
 
     def test_report_view_renders_formats_and_downloads(self) -> None:
-        url = _reverse("plugins:netbox_mermaid:report")
+        url = reverse("plugins:netbox_mermaid:report")
         for fmt in ("markdown", "json", "toon"):
             with self.subTest(fmt=fmt):
                 resp = self.client.get(f"{url}?format={fmt}&include_empty=1")

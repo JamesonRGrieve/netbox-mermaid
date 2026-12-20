@@ -37,7 +37,7 @@ from netbox_mermaid.sanitizer import ID_ABBR
 
 
 class RegistryTest(SimpleTestCase):
-    def test_expected_collectors_registered(self):
+    def test_expected_collectors_registered(self) -> None:
         classnames = {type(c).__name__ for c in COLLECTORS}
         for expected in (
             "CoreCollector",
@@ -58,7 +58,7 @@ class RegistryTest(SimpleTestCase):
         ):
             self.assertIn(expected, classnames)
 
-    def test_collect_all_is_graceful_without_plugins(self):
+    def test_collect_all_is_graceful_without_plugins(self) -> None:
         # Guarded imports mean an absent plugin contributes nothing rather than raising.
         nodes, edges = collect_all(Scope())
         self.assertIsInstance(nodes, list)
@@ -66,12 +66,12 @@ class RegistryTest(SimpleTestCase):
 
 
 class KindAbbrUniquenessTest(SimpleTestCase):
-    def test_id_abbreviations_are_unique(self):
+    def test_id_abbreviations_are_unique(self) -> None:
         abbrs = list(ID_ABBR.values())
         dupes = {a for a in abbrs if abbrs.count(a) > 1}
         self.assertEqual(dupes, set(), f"colliding sanitizer id abbreviations: {dupes}")
 
-    def test_every_coloured_kind_has_a_distinct_abbr(self):
+    def test_every_coloured_kind_has_a_distinct_abbr(self) -> None:
         # A kind that has a colour is a kind a collector emits; it must map to a unique synthetic id
         # prefix so the sanitizer can't merge two kinds under one abbreviation.
         for kind in KIND_COLORS:
@@ -81,7 +81,7 @@ class KindAbbrUniquenessTest(SimpleTestCase):
 class TenantAnchoringTest(SimpleTestCase):
     """Pure checks of the registry's tenant-window pruning (no DB rows needed)."""
 
-    def test_global_objects_kept_only_when_tied_to_the_window(self):
+    def test_global_objects_kept_only_when_tied_to_the_window(self) -> None:
         anchors = [Node("site_1", "S", "site"), Node("vm_1", "app", "vm", parent="site_1")]
         layered = [
             Node("svc_1", "web", "service", parent="vm_1"),  # nests in the window
@@ -93,7 +93,7 @@ class TenantAnchoringTest(SimpleTestCase):
         kept = {n.id for n in anchor_to(anchors, layered, edges)}
         self.assertEqual(kept, {"svc_1", "aivariant_1", "aicatalog_1"})
 
-    def test_services_view_drops_idle_hosts(self):
+    def test_services_view_drops_idle_hosts(self) -> None:
         anchors = [
             Node("site_1", "S", "site"),
             Node("loc_1", "Rack", "location", parent="site_1"),
@@ -103,7 +103,7 @@ class TenantAnchoringTest(SimpleTestCase):
         kept = {n.id for n in hosts_in_use(anchors, [Node("svc_1", "web", "service", parent="vm_1")], [])}
         self.assertEqual(kept, {"site_1", "vm_1"})
 
-    def test_services_view_keeps_edge_targets_and_everything_without_service_data(self):
+    def test_services_view_keeps_edge_targets_and_everything_without_service_data(self) -> None:
         anchors = [
             Node("site_1", "S", "site"),
             Node("dev_1", "firewall", "device", parent="site_1"),

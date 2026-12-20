@@ -10,18 +10,23 @@ as pure units.
 import datetime
 import decimal
 import json
-from typing import Any
+from typing import Any, ClassVar
 
+from dcim.models import Device
 from django.test import SimpleTestCase, TestCase
 from utilities.testing import create_test_device, create_test_virtualmachine
+from virtualization.models import VirtualMachine
 
 from netbox_mermaid.report import build_report, normalize_format, render_report
 from netbox_mermaid.report.introspect import is_secret, to_jsonsafe
 
 
 class ReportBuildTest(TestCase):
+    device: ClassVar[Device]
+    vm: ClassVar[VirtualMachine]
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.device = create_test_device("rpt-host")
         cls.vm = create_test_virtualmachine("rpt-vm")
 
@@ -29,7 +34,7 @@ class ReportBuildTest(TestCase):
         section = next(s for s in data["sections"] if s["app_label"] == "dcim")
         return next(m for m in section["models"] if m["label"] == "dcim.device")
 
-    def test_top_level_shape(self):
+    def test_top_level_shape(self) -> None:
         data = build_report()
         self.assertEqual(data["report"], "netbox-sot")
         for key in ("generated", "netbox_version", "summary", "sections"):
@@ -38,11 +43,11 @@ class ReportBuildTest(TestCase):
             self.assertIn(key, data["summary"])
         self.assertGreater(data["summary"]["objects"], 0)
 
-    def test_core_apps_present(self):
+    def test_core_apps_present(self) -> None:
         labels = {s["app_label"] for s in build_report()["sections"]}
         self.assertIn("dcim", labels)
 
-    def test_device_captured_with_exhaustive_fields(self):
+    def test_device_captured_with_exhaustive_fields(self) -> None:
         model = self._dcim_device_section(build_report())
         self.assertGreaterEqual(model["count"], 1)
         names = [o.get("name") for o in model["objects"]]
@@ -51,26 +56,26 @@ class ReportBuildTest(TestCase):
         self.assertIn("status", model["fields"])
         self.assertIn("id", model["fields"])
 
-    def test_empty_models_hidden_by_default(self):
+    def test_empty_models_hidden_by_default(self) -> None:
         default = build_report()
         with_empty = build_report(include_empty=True)
         self.assertGreater(with_empty["summary"]["models"], default["summary"]["models"])
 
-    def test_render_json_parses(self):
+    def test_render_json_parses(self) -> None:
         content, content_type, filename = render_report(build_report(), "json")
         self.assertEqual(content_type, "application/json")
         self.assertTrue(filename.endswith(".json"))
         parsed = json.loads(content)
         self.assertEqual(parsed["report"], "netbox-sot")
 
-    def test_render_markdown(self):
+    def test_render_markdown(self) -> None:
         content, content_type, _filename = render_report(build_report(), "markdown")
         self.assertIn("text/markdown", content_type)
         self.assertTrue(content.startswith("# NetBox Source-of-Truth Report"))
         self.assertIn("rpt-host", content)
         self.assertIn("#### Device", content)
 
-    def test_render_toon(self):
+    def test_render_toon(self) -> None:
         content, _content_type, filename = render_report(build_report(), "toon")
         self.assertTrue(filename.endswith(".toon"))
         self.assertTrue(content.startswith("report: netbox-sot"))
@@ -79,13 +84,13 @@ class ReportBuildTest(TestCase):
 
 
 class ReportHelperTest(SimpleTestCase):
-    def test_is_secret(self):
+    def test_is_secret(self) -> None:
         for name in ("password", "api_key", "wg_private_key", "auth_token", "db_secret"):
             self.assertTrue(is_secret(name), name)
         for name in ("name", "hostname", "openbao_path", "bao_kv_path", "public_key_ref"):
             self.assertFalse(is_secret(name), name)
 
-    def test_to_jsonsafe(self):
+    def test_to_jsonsafe(self) -> None:
         self.assertEqual(to_jsonsafe("s"), "s")
         self.assertEqual(to_jsonsafe(3), 3)
         self.assertEqual(to_jsonsafe(None), None)
@@ -94,7 +99,7 @@ class ReportHelperTest(SimpleTestCase):
         self.assertEqual(to_jsonsafe({"a": decimal.Decimal(2)}), {"a": "2"})
         self.assertEqual(to_jsonsafe([1, decimal.Decimal(2)]), [1, "2"])
 
-    def test_normalize_format(self):
+    def test_normalize_format(self) -> None:
         self.assertEqual(normalize_format("json"), "json")
         self.assertEqual(normalize_format("MD"), "markdown")
         self.assertEqual(normalize_format("toon"), "toon")

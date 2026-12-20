@@ -6,9 +6,10 @@ TXT record, and asserts the zone box sits in the tenant box, the A records colla
 listing both names, the entry arrows to the router, and TXT-style strings stay out.
 """
 
+from typing import Any, ClassVar
 from unittest import skipUnless
 
-from dcim.models import Interface
+from dcim.models import Device, Interface
 from django.apps import apps
 from django.test import TestCase
 from ipam.models import IPAddress
@@ -21,8 +22,12 @@ from netbox_mermaid.collectors.base import Scope, nid
 
 @skipUnless(apps.is_installed("netbox_dns"), "netbox-dns not installed")
 class DnsZoneTest(TestCase):
+    tenant: ClassVar[Tenant]
+    router: ClassVar[Device]
+    zone: ClassVar[Any]
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         from netbox_dns.models import NameServer, Record, Zone
 
         cls.tenant = Tenant.objects.create(name="Tenant Dns", slug="tenant-dns")
@@ -37,7 +42,7 @@ class DnsZoneTest(TestCase):
             Record.objects.create(zone=cls.zone, name=name, type="A", value="198.51.100.10")
         Record.objects.create(zone=cls.zone, name="@", type="TXT", value='"v=spf1 -all"')
 
-    def test_zone_box_in_tenant_box_with_grouped_records_resolving_to_router(self):
+    def test_zone_box_in_tenant_box_with_grouped_records_resolving_to_router(self) -> None:
         mermaid = build_diagram(Scope(view="services", tenant_id=self.tenant.pk)).mermaid
         zone = nid("dnszone", self.zone.pk)
         self.assertIn(f'subgraph {zone}["mm-dns.example<br/>DNS zone"]', mermaid)

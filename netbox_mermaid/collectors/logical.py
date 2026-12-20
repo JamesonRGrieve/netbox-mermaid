@@ -37,7 +37,7 @@ class LogicalCollector(Collector):
 
     app_label = ""  # core models, always present
     kind = "logical"
-    views = frozenset({"logical", "all"})
+    views: frozenset[str] = frozenset({"logical", "all"})
 
     def collect(self, scope: Scope) -> tuple[list[Node], list[Edge]]:
         import netaddr

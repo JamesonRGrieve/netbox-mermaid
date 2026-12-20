@@ -6,9 +6,13 @@ render pipeline, and asserts the emitted Mermaid header, node ids/labels, subgra
 label escaping. Plugin-specific assertions are guarded behind ``apps.is_installed(...)``.
 """
 
+from typing import ClassVar
+
+from dcim.models import Device, Site
 from django.apps import apps
 from django.test import TestCase
 from utilities.testing import create_test_device, create_test_virtualmachine
+from virtualization.models import VirtualMachine
 
 from netbox_mermaid.builder import MERMAID_INIT, build_diagram, escape_label, render
 from netbox_mermaid.collectors.base import Edge, Node, Scope, nid
@@ -17,12 +21,12 @@ from netbox_mermaid.collectors.base import Edge, Node, Scope, nid
 class LabelEscapingTest(TestCase):
     """Pure render-layer checks: the header, shapes, and Mermaid-special-char escaping."""
 
-    def test_header(self):
+    def test_header(self) -> None:
         lines = render([Node("dev_1", "host", "device")], []).mermaid.splitlines()
         self.assertEqual(lines[0], MERMAID_INIT)  # straight connectors, compact spacing
         self.assertEqual(lines[1], "flowchart TD")
 
-    def test_special_chars_escaped(self):
+    def test_special_chars_escaped(self) -> None:
         raw = 'A "quoted" #hash <b> |pipe {brace}'
         diagram = render([Node("dev_1", raw, "device")], [])
         # The dangerous raw characters must not survive verbatim inside the label.
@@ -33,10 +37,10 @@ class LabelEscapingTest(TestCase):
         self.assertIn("#124;", diagram.mermaid)  # pipe
         self.assertIn("#123;", diagram.mermaid)  # {
 
-    def test_escape_label_quotes_result(self):
+    def test_escape_label_quotes_result(self) -> None:
         self.assertEqual(escape_label("plain"), '"plain"')
 
-    def test_edge_and_counts(self):
+    def test_edge_and_counts(self) -> None:
         nodes = [Node("dev_1", "h1", "device"), Node("db_2", "d1", "database", parent="dev_1")]
         edges = [Edge("db_2", "dev_1", "runs on"), Edge("db_2", "missing", "dropped")]
         diagram = render(nodes, edges)
@@ -45,13 +49,13 @@ class LabelEscapingTest(TestCase):
         self.assertIn("subgraph dev_1", diagram.mermaid)  # a node with children becomes a subgraph
         self.assertIn("-->|", diagram.mermaid)
 
-    def test_line_edge_has_no_arrowhead(self):
+    def test_line_edge_has_no_arrowhead(self) -> None:
         nodes = [Node("dev_1", "a", "device"), Node("dev_2", "b", "device")]
         diagram = render(nodes, [Edge("dev_1", "dev_2", "eth0 ↔ 1/1", style="line")])
         self.assertIn('dev_1 ---|"eth0 ↔ 1/1"| dev_2', diagram.mermaid)
         self.assertNotIn("-->", diagram.mermaid)
 
-    def test_many_free_children_form_a_grid(self):
+    def test_many_free_children_form_a_grid(self) -> None:
         """Nine edge-free guests in one host become three invisible LR columns of three, read in
         natural order (``vm 2`` before ``vm 10``); the column wrappers are not counted as nodes."""
         nodes = [Node("dev_1", "host", "device")] + [
@@ -67,7 +71,7 @@ class LabelEscapingTest(TestCase):
         self.assertIn("vm_3", col0)
         self.assertNotIn("~~~", diagram.mermaid)  # no layout links: they crash Mermaid's dagre
 
-    def test_few_or_wired_children_are_not_gridded(self):
+    def test_few_or_wired_children_are_not_gridded(self) -> None:
         nodes = (
             [Node("dev_1", "host", "device")]
             + [Node(f"vm_{i}", f"vm {i}", "vm", parent="dev_1") for i in range(9)]
@@ -76,7 +80,7 @@ class LabelEscapingTest(TestCase):
         edges = [Edge(f"vm_{i}", "dev_2", "x") for i in range(4)]  # 5 free left: one row is fine
         self.assertNotIn("__col", render(nodes, edges).mermaid)
 
-    def test_sibling_subgraphs_emitted_in_reverse(self):
+    def test_sibling_subgraphs_emitted_in_reverse(self) -> None:
         """Mermaid lays sibling subgraphs out in reverse definition order; emitting them reversed
         makes them read in natural order on screen."""
         nodes = [Node("site_1", "S", "site")]
@@ -107,7 +111,7 @@ class ComponentGridTest(TestCase):
         edges += [Edge("vlan_1", "dev_9", "", style="line"), Edge("vlan_2", "dev_9", "", style="line")]
         return nodes, edges
 
-    def test_units_stay_together_in_one_column(self):
+    def test_units_stay_together_in_one_column(self) -> None:
         mermaid = render(*self._nodes()).mermaid
         self.assertIn("subgraph site_1__col", mermaid)
         self.assertIn("direction TB", mermaid.split("subgraph site_1[")[1].splitlines()[1])
@@ -118,12 +122,12 @@ class ComponentGridTest(TestCase):
         self.assertIn("vlan_2[", shared.split("end")[0])
         self.assertIn("dev_9[", shared.split("end")[0])
 
-    def test_sources_emitted_before_their_targets(self):
+    def test_sources_emitted_before_their_targets(self) -> None:
         mermaid = render(*self._nodes()).mermaid
         self.assertLess(mermaid.index("vlan_1["), mermaid.index("dev_9["))
         self.assertLess(mermaid.index("vlan_2["), mermaid.index("dev_9["))
 
-    def test_lr_root_uses_tb_rows(self):
+    def test_lr_root_uses_tb_rows(self) -> None:
         nodes = [Node("dev_1", "host", "device")] + [Node(f"vm_{i}", f"vm {i}", "vm", parent="dev_1") for i in range(9)]
         mermaid = render(nodes, [], "LR").mermaid
         self.assertEqual(mermaid.splitlines()[1], "flowchart LR")
@@ -134,13 +138,17 @@ class ComponentGridTest(TestCase):
 class BuilderGraphTest(TestCase):
     """End-to-end collect → render over real core objects."""
 
+    device: ClassVar[Device]
+    site: ClassVar[Site]
+    vm: ClassVar[VirtualMachine]
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.device = create_test_device("mm-host")
         cls.site = cls.device.site
         cls.vm = create_test_virtualmachine("mm-vm")
 
-    def test_whole_sot_contains_core_nodes(self):
+    def test_whole_sot_contains_core_nodes(self) -> None:
         diagram = build_diagram(Scope())
         self.assertIn("\nflowchart TD\n", diagram.mermaid)
         self.assertIn(nid("dev", self.device.pk), diagram.mermaid)
@@ -148,13 +156,13 @@ class BuilderGraphTest(TestCase):
         self.assertIn("mm-host", diagram.mermaid)
         self.assertGreater(diagram.node_count, 0)
 
-    def test_device_nested_under_site(self):
+    def test_device_nested_under_site(self) -> None:
         if not self.site:
             self.skipTest("test device has no site")
         diagram = build_diagram(Scope())
         self.assertIn(f"subgraph {nid('site', self.site.pk)}", diagram.mermaid)
 
-    def test_services_optional(self):
+    def test_services_optional(self) -> None:
         # Plugin-specific: only asserts the services layer when the plugin is actually installed.
         diagram = build_diagram(Scope())
         if apps.is_installed("netbox_services"):
@@ -171,8 +179,11 @@ class ClusterScopedVMTest(TestCase):
     ``scope``). A ``cluster__site`` lookup raised FieldError, safe_collect swallowed it, and the
     core collector emitted no site/device/VM at all in prod."""
 
+    site: ClassVar[Site]
+    vm: ClassVar[VirtualMachine]
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         from virtualization.models import Cluster, ClusterType, VirtualMachine
 
         device = create_test_device("mm-cl-host")
@@ -182,13 +193,13 @@ class ClusterScopedVMTest(TestCase):
         )
         cls.vm = VirtualMachine.objects.create(name="mm-cl-vm", cluster=cluster)
 
-    def test_core_collector_does_not_fail(self):
+    def test_core_collector_does_not_fail(self) -> None:
         from netbox_mermaid.collectors.core import CoreCollector
 
         nodes, _edges = CoreCollector().collect(Scope())  # collect(), not safe_collect(): must not raise
         self.assertIn(nid("vm", self.vm.pk), {n.id for n in nodes})
 
-    def test_cluster_vm_nested_under_cluster_site(self):
+    def test_cluster_vm_nested_under_cluster_site(self) -> None:
         diagram = build_diagram(Scope(mode="site", site_id=self.site.pk))
         self.assertIn(f"subgraph {nid('site', self.site.pk)}", diagram.mermaid)
         self.assertIn(nid("vm", self.vm.pk), diagram.mermaid)

@@ -14,10 +14,10 @@ class DiagramAPITest(APITestCase):
     header: dict[str, str]
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         create_test_device("mm-api-host")
 
-    def test_get_diagram(self):
+    def test_get_diagram(self) -> None:
         response = self.client.get(_URL, HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"])
         self.assertEqual(response.status_code, 200)
         body = response.json()
@@ -28,7 +28,7 @@ class DiagramAPITest(APITestCase):
         self.assertGreater(body["node_count"], 0)
         self.assertFalse(body["sanitized"])
 
-    def test_get_diagram_sanitized(self):
+    def test_get_diagram_sanitized(self) -> None:
         response = self.client.get(f"{_URL}?sanitize=true", HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"])
         self.assertEqual(response.status_code, 200)
         body = response.json()
@@ -37,11 +37,11 @@ class DiagramAPITest(APITestCase):
         # The seeded device's real name must not appear in the public-safe diagram.
         self.assertNotIn("mm-api-host", body["mermaid"])
 
-    def test_get_diagram_scoped(self):
+    def test_get_diagram_scoped(self) -> None:
         response = self.client.get(f"{_URL}?scope=all", HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"])
         self.assertEqual(response.status_code, 200)
         self.assertIn("\nflowchart TD\n", response.json()["mermaid"])
 
-    def test_unauthenticated_denied(self):
+    def test_unauthenticated_denied(self) -> None:
         response = self.client.get(_URL)
         self.assertIn(response.status_code, (401, 403))
