@@ -19,7 +19,7 @@ class ReportAPITest(APITestCase):
         create_test_device("rpt-api-host")
 
     def test_json_format(self):
-        response = self.client.get(f"{_URL}?format=json", **self.header)
+        response = self.client.get(f"{_URL}?format=json", HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"])
         self.assertEqual(response.status_code, 200)
         self.assertIn("application/json", response["Content-Type"])
         body = json.loads(response.content)
@@ -28,19 +28,21 @@ class ReportAPITest(APITestCase):
         self.assertIn("dcim", labels)
 
     def test_markdown_format_default(self):
-        response = self.client.get(_URL, **self.header)
+        response = self.client.get(_URL, HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"])
         self.assertEqual(response.status_code, 200)
         self.assertIn("text/markdown", response["Content-Type"])
         self.assertIn(b"# NetBox Source-of-Truth Report", response.content)
         self.assertIn(b"rpt-api-host", response.content)
 
     def test_toon_format(self):
-        response = self.client.get(f"{_URL}?format=toon", **self.header)
+        response = self.client.get(f"{_URL}?format=toon", HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"])
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.content.startswith(b"report: netbox-sot"))
 
     def test_download_disposition(self):
-        response = self.client.get(f"{_URL}?format=json&download=1", **self.header)
+        response = self.client.get(
+            f"{_URL}?format=json&download=1", HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"]
+        )
         self.assertEqual(response.status_code, 200)
         self.assertIn("attachment", response["Content-Disposition"])
         self.assertIn("netbox-sot-report.json", response["Content-Disposition"])

@@ -107,7 +107,7 @@ class TenantScopeTest(Seeded, TestCase):
         tenant were different: here the hypervisor joins through cluster membership."""
         self.hv.tenant = None
         self.hv.save()
-        self.assertIn(self.hv.pk, Scope(tenant_id=self.tenant_a.pk).tenant_device_ids())
+        self.assertIn(self.hv.pk, Scope(tenant_id=self.tenant_a.pk).tenant_device_ids() or ())
 
     def test_bad_view_falls_back_to_services(self):
         self.assertEqual(Scope.from_params({"view": "nonsense"}).view, "services")
@@ -236,7 +236,9 @@ class TopologyAPITest(Seeded, APITestCase):
         seed(cls)
 
     def test_tenant_and_view_params(self):
-        response = self.client.get(f"{self._URL}?tenant=tenant-alpha&view=logical", **self.header)
+        response = self.client.get(
+            f"{self._URL}?tenant=tenant-alpha&view=logical", HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"]
+        )
         self.assertEqual(response.status_code, 200)
         body = response.json()
         self.assertEqual(body["view"], "logical")
@@ -245,6 +247,6 @@ class TopologyAPITest(Seeded, APITestCase):
         self.assertNotIn("mm-vm-b", body["mermaid"])
 
     def test_physical_view_param(self):
-        response = self.client.get(f"{self._URL}?view=physical", **self.header)
+        response = self.client.get(f"{self._URL}?view=physical", HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"])
         self.assertEqual(response.status_code, 200)
         self.assertIn(" ---|", response.json()["mermaid"])

@@ -10,6 +10,7 @@ as pure units.
 import datetime
 import decimal
 import json
+from typing import Any
 
 from django.test import SimpleTestCase, TestCase
 from utilities.testing import create_test_device, create_test_virtualmachine
@@ -24,7 +25,7 @@ class ReportBuildTest(TestCase):
         cls.device = create_test_device("rpt-host")
         cls.vm = create_test_virtualmachine("rpt-vm")
 
-    def _dcim_device_section(self, data):
+    def _dcim_device_section(self, data: dict[str, Any]) -> dict[str, Any]:
         section = next(s for s in data["sections"] if s["app_label"] == "dcim")
         return next(m for m in section["models"] if m["label"] == "dcim.device")
 
