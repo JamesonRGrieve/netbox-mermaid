@@ -110,7 +110,7 @@ def to_jsonsafe(value: object) -> object:
     return str(value)
 
 
-def _fk_value(obj: Any, field: Any) -> object:
+def fk_value(obj: Any, field: Any) -> object:
     """A foreign-key / one-to-one field rendered as the related object's display string (or ``None``).
     Falls back to ``<app.model>:<pk>`` if the related row can't be stringified."""
     related_id = getattr(obj, field.attname, None)  # <name>_id
@@ -149,7 +149,7 @@ def _serialize(obj: Any, concrete_fields: list[str], m2m_fields: list[str]) -> d
     for name in concrete_fields:
         field = field_map[name]
         if field.is_relation:
-            value: object = _fk_value(obj, field)
+            value: object = fk_value(obj, field)
         else:
             value = to_jsonsafe(field.value_from_object(obj))
         if is_secret(name) and value not in (None, "", [], {}):
@@ -188,7 +188,7 @@ def _serialize(obj: Any, concrete_fields: list[str], m2m_fields: list[str]) -> d
     return data
 
 
-def _collect_model(model: Any) -> ModelSection:
+def collect_model(model: Any) -> ModelSection:
     """Serialise every object of one model, guarded so a single broken model degrades to an error
     marker rather than sinking the whole report."""
     meta = model._meta
@@ -247,7 +247,7 @@ def _build_app_section(group: str, app_label: str, *, include_empty: bool) -> Ap
     from django.apps import apps
 
     config = apps.get_app_config(app_label)
-    sections = [_collect_model(model) for model in _app_models(app_label)]
+    sections = [collect_model(model) for model in _app_models(app_label)]
     if not include_empty:
         sections = [s for s in sections if s.count or s.error]
     if not sections:
