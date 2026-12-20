@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Collector-registry + render-safety tests.
 
-Two concerns, both DB-free (pure):
+Two concerns:
 
 * **Registry coverage** — every collector is wired in and de-duplicated, and running the full
   registry on an install where the sibling plugins are absent is a graceful no-op (the guarded
@@ -36,7 +36,7 @@ from netbox_mermaid.collectors.zfs import ZfsCollector
 from netbox_mermaid.sanitizer import ID_ABBR
 
 
-class RegistryTest(SimpleTestCase):
+class RegistryTest(TestCase):
     def test_expected_collectors_registered(self) -> None:
         classnames = {type(c).__name__ for c in COLLECTORS}
         for expected in (

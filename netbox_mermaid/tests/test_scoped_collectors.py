@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from dcim.models import Cable, Device, DeviceRole, Interface, Location, Site
+from dcim.models import Cable, Device, DeviceRole, Interface, Location, Region, Site
 from django.test import TestCase
 from ipam.models import VLAN, VRF, IPAddress, Prefix, VLANGroup
 from tenancy.models import Tenant
@@ -184,6 +184,18 @@ class LogicalCollectorTest(TestCase):
         parent = f"site_{self.site.pk}"
         self.assertIn(Node(f"vlan_{vlan.pk}", "VLAN 40 GROUPED\n192.0.2.0/24", "vlan", parent=parent), nodes)
         self.assertIn(Node(f"vlan_{empty.pk}", "VLAN 41 EMPTY", "vlan", parent=parent), nodes)
+
+    def test_vlan_group_scope_decides_the_site_box(self) -> None:
+        location = Location.objects.create(name="Room", slug="room", site=self.site)
+        region = Region.objects.create(name="Wide", slug="wide")
+        tenant = Tenant.objects.create(name="Boxed Tenant", slug="boxed-tenant")
+        boxes: dict[str, str | None] = {}
+        for vid, scope, parent in ((60, location, f"site_{self.site.pk}"), (61, region, None), (62, None, None)):
+            group = VLANGroup.objects.create(name=f"Group {vid}", slug=f"group-{vid}", scope=scope)
+            vlan = VLAN.objects.create(vid=vid, name=f"V{vid}", group=group, tenant=tenant)
+            boxes[f"vlan_{vlan.pk}"] = parent
+        nodes, _ = LogicalCollector().collect(Scope(tenant_id=tenant.pk, view="logical"))
+        self.assertEqual({node.id: node.parent for node in nodes if node.id in boxes}, boxes)
 
     def test_tenant_window_keeps_its_vlans_and_shared_ones(self) -> None:
         tenant = Tenant.objects.create(name="Logical Tenant", slug="logical-tenant")

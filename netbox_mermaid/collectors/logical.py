@@ -120,7 +120,7 @@ class LogicalCollector(Collector):
 
         nodes: list[Node] = []
         drawn: set[str] = set()
-        for vlan in VLAN.objects.filter(pk__in=vlan_ids).select_related("group"):
+        for vlan in VLAN.objects.filter(pk__in=vlan_ids).prefetch_related("group__scope"):
             network = nid("vlan", vlan.pk)
             site_id = vlan.site_id or _group_site(vlan)
             parent = nid("site", site_id) if site_id else None
@@ -152,11 +152,14 @@ class LogicalCollector(Collector):
 
 
 def _group_site(vlan: Any) -> int | None:
-    """The site a VLAN's group is scoped to, if any (``VLANGroup.scope`` is generic)."""
-    group = getattr(vlan, "group", None)
-    if group is None:
-        return None
-    return getattr(group, "_site_id", None)
+    """The site a VLAN's group is scoped to, if any. ``VLANGroup.scope`` is generic: a site, something inside one
+    site (location, rack, cluster), or something wider that names no site (region, site group, cluster group)."""
+    from dcim.models import Site
+
+    scope = getattr(getattr(vlan, "group", None), "scope", None)
+    if isinstance(scope, Site):
+        return scope.pk
+    return getattr(scope, "site_id", None) or getattr(scope, "_site_id", None)
 
 
 def _prefix_site(prefix: Any) -> int | None:
