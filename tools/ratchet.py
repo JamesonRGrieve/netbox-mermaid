@@ -352,7 +352,7 @@ STYLE_SUFFIXES = frozenset({".css", ".scss"})
 VENDORED_SUFFIXES = (".min.js", ".min.css")
 SELF = "tools/ratchet.py"
 SELF_TESTS = "tools/test_ratchet.py"
-SCAN_KEYS = ("suppressions", "todo_unlinked", "dry_todo", "css_important", "css_raw_colours")
+SCAN_KEYS: tuple[str, ...] = ("suppressions", "todo_unlinked", "dry_todo", "css_important", "css_raw_colours")
 
 
 def scan_text(path: str, text: str) -> dict[str, int]:
