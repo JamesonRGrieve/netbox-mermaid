@@ -113,3 +113,12 @@ class HostnameScrubTest(SimpleTestCase):
         edges = [Edge("dev_1", "dev_2", "nic0 ↔ 1/46", style="line")]
         _nodes, clean = Sanitizer().sanitize(nodes, edges)
         self.assertEqual(clean[0].label, "nic0 ↔ 1/46")
+
+
+class IncompleteGraphTest(SimpleTestCase):
+    def test_unlabelled_nodes_are_kept_and_edges_leaving_the_graph_are_dropped(self) -> None:
+        nodes = [Node("dev_1", "", "device"), Node("dev_2", "b", "device")]
+        edges = [Edge("dev_1", "dev_2", "link"), Edge("dev_1", "dev_99", "link")]
+        clean_nodes, clean_edges = Sanitizer().sanitize(nodes, edges)
+        self.assertEqual(len(clean_nodes), 2)
+        self.assertEqual(len(clean_edges), 1)

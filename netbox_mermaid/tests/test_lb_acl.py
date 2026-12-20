@@ -18,7 +18,8 @@ from dcim.models import Device, Interface, Site
 from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase
 from ipam.models import IPAddress
-from utilities.testing import create_test_device
+from utilities.testing import create_test_device, create_test_virtualmachine
+from virtualization.models import VMInterface
 
 from netbox_mermaid.collectors.base import Edge, Node, Scope
 from netbox_mermaid.collectors.lb_acl import LbAclCollector
@@ -117,3 +118,28 @@ class LbAclCollectorTest(TestCase):
 
     def test_a_window_without_the_balancer_draws_nothing(self) -> None:
         self.assertEqual(LbAclCollector().collect(Scope(mode="device", device_id=self.backend.pk)), ([], []))
+
+    def test_a_guest_member_of_a_pool_without_a_port_gets_a_plain_line(self) -> None:
+        lb: Any = import_module("netbox_load_balancing.models")
+        acl: Any = import_module("netbox_load_balancing_acl.models")
+        guest = create_test_virtualmachine("lb-guest")
+        port = VMInterface.objects.create(virtual_machine=guest, name="eth0")
+        address = IPAddress.objects.create(address="192.0.2.40/24", assigned_object=port)
+        pool = lb.Pool.objects.create(name="guest-pool")
+        pool.member_port = None
+        pool_ct = ContentType.objects.get_for_model(pool)
+        lb.MemberAssignment.objects.create(
+            assigned_object_type=pool_ct,
+            assigned_object_id=pool.pk,
+            member=lb.Member.objects.create(name="m-guest", reference="ref-guest", ip_address=address),
+        )
+        acl.LBRoutingRule.objects.create(
+            listener=lb.Listener.objects.get(name="https"),
+            order=40,
+            match_type="host_matches",
+            pattern="guest.example.com",
+            target_pool=pool,
+        )
+        _, edges = LbAclCollector().collect(Scope())
+        line = next(e for e in edges if e.dst == f"vm_{guest.pk}")
+        self.assertIn("guest.example.com", line.label)

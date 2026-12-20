@@ -24,6 +24,9 @@ from netbox_mermaid.collectors.reticulum import ReticulumCollector
 from netbox_mermaid.collectors.services import ServicesCollector
 from netbox_mermaid.collectors.webserver import WebServerCollector
 
+#: A primary key no device has.
+GONE = 10**9
+
 
 class _HostFixtures(TestCase):
     device: ClassVar[Device]
@@ -100,6 +103,15 @@ class ServicesScopeTest(_HostFixtures):
         nodes, _ = ServicesCollector().collect(Scope(mode="vm", vm_id=self.vm.pk))
         self.assertEqual([n.id for n in nodes], [f"svc_{on_vm.pk}"])
 
+    def test_an_instance_whose_host_is_gone_is_in_no_window(self) -> None:
+        svc: Any = import_module("netbox_services.models")
+        svc.ServiceInstance.objects.create(
+            catalog=svc.ServiceCatalog.objects.create(name="hs-gone"),
+            parent_object_type=ContentType.objects.get_for_model(Device),
+            parent_object_id=GONE,
+        )
+        self.assertEqual(ServicesCollector().collect(Scope(mode="device", device_id=GONE))[0], [])
+
 
 class HostRoleScopeTest(_HostFixtures):
     def _assignments(self) -> tuple[Any, Any, Any, Any]:
@@ -142,6 +154,15 @@ class HostRoleScopeTest(_HostFixtures):
         nodes, _ = HostRoleCollector().collect(Scope(mode="vm", vm_id=self.vm.pk))
         self.assertEqual([n.id for n in nodes], [f"hostroleassign_{on_vm.pk}"])
         self.assertEqual(HostRoleCollector().collect(Scope(mode="device", device_id=self.other.pk)), ([], []))
+
+    def test_an_assignment_whose_host_is_gone_is_in_no_window(self) -> None:
+        svc: Any = import_module("netbox_services.models")
+        svc.HostRoleAssignment.objects.create(
+            role=svc.HostRole.objects.create(name="hs-gone-role"),
+            target_object_type=ContentType.objects.get_for_model(Device),
+            target_object_id=GONE,
+        )
+        self.assertEqual(HostRoleCollector().collect(Scope(mode="device", device_id=GONE)), ([], []))
 
 
 class WebServerScopeTest(_HostFixtures):

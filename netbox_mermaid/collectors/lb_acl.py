@@ -42,9 +42,10 @@ class LbAclCollector(Collector):
         # Which device runs each LB service.
         device_ct = ContentType.objects.get_for_model(Device)
         service_device: dict[int, int] = {}
-        for assignment in LBServiceAssignment.objects.filter(assigned_object_type=device_ct):
-            if assignment.assigned_object_id is not None:
-                service_device[assignment.service_id] = assignment.assigned_object_id
+        for assignment in LBServiceAssignment.objects.filter(
+            assigned_object_type=device_ct, assigned_object_id__isnull=False
+        ):
+            service_device[assignment.service_id] = assignment.assigned_object_id
         devices = {
             d.pk: d
             for d in Device.objects.filter(pk__in=set(service_device.values()))
@@ -64,9 +65,9 @@ class LbAclCollector(Collector):
         pool_ct = ContentType.objects.get_for_model(Pool)
         pools = {p.pk: p for p in Pool.objects.all()}
         members: dict[int, list[tuple[str, str, int]]] = {}
-        for assignment in MemberAssignment.objects.filter(assigned_object_type=pool_ct).select_related(
-            "member__ip_address"
-        ):
+        for assignment in MemberAssignment.objects.filter(
+            assigned_object_type=pool_ct, assigned_object_id__isnull=False
+        ).select_related("member__ip_address"):
             if assignment.disabled or assignment.member.ip_address is None:
                 continue
             iface = assignment.member.ip_address.assigned_object
@@ -78,8 +79,7 @@ class LbAclCollector(Collector):
                 host = ("virtualization", "virtualmachine", vm.pk)
             else:
                 continue
-            if assignment.assigned_object_id is not None:
-                members.setdefault(assignment.assigned_object_id, []).append(host)
+            members.setdefault(assignment.assigned_object_id, []).append(host)
 
         def target(host: tuple[str, str, int]) -> str:
             # The guest / device holding the member address: several instances on one host often
@@ -102,17 +102,15 @@ class LbAclCollector(Collector):
         edges: list[Edge] = []
         lines: dict[tuple[str, str], tuple[set[str], set[int]]] = {}
         for (device, pool_id), hostnames in routes.items():
-            pool = pools.get(pool_id)
+            pool = pools[pool_id]
             for host in members.get(pool_id, []):
                 key = (nid("lb", device), target(host))
                 names, ports = lines.setdefault(key, (set(), set()))
                 names.update(hostnames)
-                if pool is not None and pool.member_port:
+                if pool.member_port:
                     ports.add(pool.member_port)
-        for device in sorted({d for d, _ in routes} | set(listeners)):
-            if device not in devices:
-                continue
-            label = "\n".join(["HAProxy", *listeners.get(device, [])])
+        for device in sorted(listeners):
+            label = "\n".join(["HAProxy", *listeners[device]])
             nodes.append(Node(nid("lb", device), label, "lblistener", parent=nid("dev", device)))
         for (src, dst), (names, ports) in lines.items():
             ordered = sorted(names, key=lambda n: (n == "(default)", _natural(n)))

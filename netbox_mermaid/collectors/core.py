@@ -79,8 +79,7 @@ class CoreCollector(Collector):
         for dev in devices:
             if not scope.includes_device(dev.pk, dev.site_id):
                 continue
-            if dev.site_id:
-                site_ids.add(dev.site_id)
+            site_ids.add(dev.site_id)
             if dev.location_id:
                 location_ids.add(dev.location_id)
             if not draw_hosts:
@@ -88,7 +87,7 @@ class CoreCollector(Collector):
             if dev.location_id:
                 parent = nid("loc", dev.location_id)
             else:
-                parent = nid("site", dev.site_id) if dev.site_id else None
+                parent = nid("site", dev.site_id)
             nodes.append(Node(nid("dev", dev.pk), device_label(dev), "device", parent=parent))
             drawn_devices.add(dev.pk)
 

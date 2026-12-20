@@ -6,6 +6,7 @@ TXT record, and asserts the zone box sits in the tenant box, the A records colla
 listing both names, the entry arrows to the router, and TXT-style strings stay out.
 """
 
+from importlib import import_module
 from typing import Any, ClassVar
 from unittest import skipUnless
 
@@ -14,10 +15,12 @@ from django.apps import apps
 from django.test import TestCase
 from ipam.models import IPAddress
 from tenancy.models import Tenant
-from utilities.testing import create_test_device
+from utilities.testing import create_test_device, create_test_virtualmachine
+from virtualization.models import VMInterface
 
 from netbox_mermaid.builder import build_diagram
-from netbox_mermaid.collectors.base import Scope, nid
+from netbox_mermaid.collectors.base import Edge, Scope, nid
+from netbox_mermaid.collectors.dns import DnsCollector
 
 
 @skipUnless(apps.is_installed("netbox_dns"), "netbox-dns not installed")
@@ -51,3 +54,30 @@ class DnsZoneTest(TestCase):
         self.assertIn("A 198.51.100.10<br/>@ · www", mermaid)
         self.assertRegex(mermaid, rf"{zone}__r\d+ --> {nid('dev', self.router.pk)}")
         self.assertNotIn("spf1", mermaid)
+
+    def test_name_servers_guest_targets_and_cloudflare_records(self) -> None:
+        dns: Any = import_module("netbox_dns.models")
+        cf: Any = import_module("netbox_cloudflare.models")
+        guest = create_test_virtualmachine("mm-dns-guest")
+        port = VMInterface.objects.create(virtual_machine=guest, name="eth0")
+        IPAddress.objects.create(address="198.51.100.20/24", assigned_object=port)
+        dns.Record.objects.create(zone=self.zone, name="app", type="A", value="198.51.100.20")
+        self.zone.nameservers.add(dns.NameServer.objects.get(name="ns1.mm-dns.example"))
+        for name, rtype, content, proxied in (
+            ("cdn", "A", "203.0.113.7", True),
+            ("alias", "CNAME", "www.mm-dns.example", False),
+            ("@", "TXT", "cf-verification", False),
+        ):
+            cf.CloudflareRecord.objects.create(zone=self.zone, name=name, type=rtype, content=content, proxied=proxied)
+
+        nodes, edges = DnsCollector().collect(Scope())
+
+        labels = {n.label for n in nodes}
+        self.assertIn("NS\nns1.mm-dns.example", labels)
+        self.assertIn("A 203.0.113.7 (Cloudflare, proxied)\ncdn", labels)
+        self.assertIn("CNAME www.mm-dns.example (Cloudflare)\nalias", labels)
+        self.assertFalse([label for label in labels if "cf-verification" in label])
+        by_label = {n.label: n.id for n in nodes}
+        self.assertIn(Edge(by_label["A 198.51.100.20\napp"], nid("vm", guest.pk), ""), edges)
+        # No host holds the proxied record's address, so it points nowhere.
+        self.assertNotIn(by_label["A 203.0.113.7 (Cloudflare, proxied)\ncdn"], {e.src for e in edges})

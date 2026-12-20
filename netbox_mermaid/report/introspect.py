@@ -158,32 +158,24 @@ def _serialize(obj: Any, concrete_fields: list[str], m2m_fields: list[str]) -> d
 
     # Generic foreign keys are virtual (not concrete) — resolve their target's display string.
     for gfk in getattr(meta, "private_fields", []):
-        gname = getattr(gfk, "name", None)
-        if gname is None or gname in data:
-            continue
         if gfk.__class__.__name__ != "GenericForeignKey":
             continue
+        gname = str(gfk.name)
         try:
             target = getattr(obj, gname)
             data[gname] = str(target) if target is not None else None
         except RECOVERABLE_ERRORS:
             _logger.debug("generic FK %s on %r not resolvable; omitted from report", gname, obj, exc_info=True)
-            continue
 
+    # A failing query here reaches collect_model(), which reports the model as broken.
     for name in m2m_fields:
-        try:
-            data[name] = [str(rel) for rel in getattr(obj, name).all()]
-        except RECOVERABLE_ERRORS:
-            data[name] = []
+        data[name] = [str(rel) for rel in getattr(obj, name).all()]
 
-    try:  # NetBox tags (taggit) — a GenericRelation, not a declared m2m field.
-        tags = getattr(obj, "tags", None)
-        if tags is not None and hasattr(tags, "all"):
-            names = [str(t) for t in tags.all()]
-            if names:
-                data["tags"] = names
-    except RECOVERABLE_ERRORS:
-        _logger.debug("tags on %r not readable; omitted from report", obj, exc_info=True)
+    tags = getattr(obj, "tags", None)  # NetBox tags (taggit) — a GenericRelation, not a declared m2m field.
+    if tags is not None and hasattr(tags, "all"):
+        names = [str(t) for t in tags.all()]
+        if names:
+            data["tags"] = names
 
     return data
 
@@ -317,18 +309,12 @@ def build_report(*, include_empty: bool = False) -> dict[str, Any]:
 
 
 def _now_iso() -> str:
-    try:
-        from django.utils import timezone
+    from django.utils import timezone
 
-        return timezone.now().isoformat(timespec="seconds")
-    except RECOVERABLE_ERRORS:
-        return ""
+    return timezone.now().isoformat(timespec="seconds")
 
 
 def _netbox_version() -> str:
-    try:
-        from django.conf import settings
+    from django.conf import settings
 
-        return str(getattr(settings, "VERSION", ""))
-    except RECOVERABLE_ERRORS:
-        return ""
+    return str(getattr(settings, "VERSION", ""))

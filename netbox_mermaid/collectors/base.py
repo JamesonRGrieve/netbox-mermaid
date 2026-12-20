@@ -241,12 +241,9 @@ class Collector:
         """True when this collector's source is present. Core (empty label) is always available."""
         if not self.app_label:
             return True
-        try:
-            from django.apps import apps
+        from django.apps import apps
 
-            return apps.is_installed(self.app_label)
-        except RECOVERABLE_ERRORS:
-            return False
+        return apps.is_installed(self.app_label)
 
     def collect(self, scope: Scope) -> tuple[list[Node], list[Edge]]:
         """Return this source's nodes + edges within ``scope``. Overridden by subclasses."""

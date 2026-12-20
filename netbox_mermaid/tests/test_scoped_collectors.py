@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from dcim.models import Cable, Device, DeviceRole, Interface, Location, Region, Site
+from dcim.models import Cable, Device, DeviceRole, Interface, Location, PowerFeed, PowerPanel, PowerPort, Region, Site
 from django.test import TestCase
 from ipam.models import VLAN, VRF, IPAddress, Prefix, VLANGroup
 from tenancy.models import Tenant
@@ -111,6 +111,13 @@ class CoreCollectorScopeTest(TestCase):
         self.assertIn(Node(f"site_{self.site_b.pk}", "Core Site B", "site", parent=f"tenant_{self.tenant.pk}"), nodes)
         self.assertIn(Node(f"tenant_{self.tenant.pk}", "Core Tenant", "tenant"), nodes)
 
+    def test_an_unknown_scope_mode_draws_nothing(self) -> None:
+        self.assertEqual(CoreCollector().collect(Scope(mode="galaxy")), ([], []))
+
+    def test_a_tenant_without_hosts_gets_no_box(self) -> None:
+        idle = Tenant.objects.create(name="Core Idle", slug="core-idle")
+        self.assertEqual(CoreCollector().collect(Scope(tenant_id=idle.pk)), ([], []))
+
 
 class LogicalCollectorTest(TestCase):
     site: ClassVar[Site]
@@ -205,6 +212,15 @@ class LogicalCollectorTest(TestCase):
         nodes, _ = LogicalCollector().collect(Scope(tenant_id=tenant.pk, view="logical"))
         self.assertEqual(_ids(nodes), {f"vlan_{mine.pk}"})
 
+    def test_a_host_only_on_another_tenants_vlan_is_not_drawn(self) -> None:
+        mine = Tenant.objects.create(name="Lg Mine", slug="lg-mine")
+        theirs = Tenant.objects.create(name="Lg Theirs", slug="lg-theirs")
+        vlan = VLAN.objects.create(vid=77, name="theirs", tenant=theirs)
+        Prefix.objects.create(prefix="198.51.100.0/24", vlan=vlan)
+        device = create_test_device("lg-visitor", site=self.site, tenant=mine)
+        self._address(device, "eth0", "198.51.100.7/24")
+        self.assertEqual(LogicalCollector().collect(Scope(tenant_id=mine.pk, view="logical")), ([], []))
+
 
 class PhysicalCollectorTest(TestCase):
     site: ClassVar[Site]
@@ -238,6 +254,14 @@ class PhysicalCollectorTest(TestCase):
         self.assertEqual(edges, [])
         _, edges = PhysicalCollector().collect(Scope(mode="site", site_id=self.site.pk))
         self.assertEqual(len(edges), 1)
+
+    def test_a_cable_to_something_that_is_not_a_device_is_dropped(self) -> None:
+        device = create_test_device("ph-powered", site=self.site)
+        panel = PowerPanel.objects.create(site=self.site, name="ph-panel")
+        feed = PowerFeed.objects.create(power_panel=panel, name="ph-feed")
+        inlet = PowerPort.objects.create(device=device, name="psu0")
+        Cable(a_terminations=[inlet], b_terminations=[feed]).save()
+        self.assertEqual(PhysicalCollector().collect(Scope()), ([], []))
 
     def test_guest_of_a_multi_host_cluster_can_run_on_each_host(self) -> None:
         cluster = Cluster.objects.create(

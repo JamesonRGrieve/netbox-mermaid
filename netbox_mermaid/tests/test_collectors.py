@@ -110,7 +110,9 @@ class TenantAnchoringTest(SimpleTestCase):
             Node("dev_2", "switch", "device", parent="site_1"),
         ]
         zone = [Node("dnszone_1", "z", "dnszone"), Node("dnszone_1__r0", "A", "dnsrecord", parent="dnszone_1")]
-        kept = {n.id for n in hosts_in_use(anchors, zone, [Edge("dnszone_1__r0", "dev_1", "")])}
+        # The cable between the two hosts touches no service, so it keeps neither.
+        links = [Edge("dnszone_1__r0", "dev_1", ""), Edge("dev_2", "dev_1", "", style="line")]
+        kept = {n.id for n in hosts_in_use(anchors, zone, links)}
         self.assertEqual(kept, {"site_1", "dev_1"})
         self.assertEqual(hosts_in_use(anchors, [], []), anchors)
 

@@ -68,6 +68,4 @@ class HostRoleCollector(Collector):
         model = ct.model if ct is not None else None
         if model == "device":
             return scope.includes_device(target.pk, getattr(target, "site_id", None))
-        if model == "virtualmachine":
-            return scope.includes_vm(target.pk, vm_site_id(target))
-        return False
+        return scope.includes_vm(target.pk, vm_site_id(target))  # _host_id() knows no third kind of host

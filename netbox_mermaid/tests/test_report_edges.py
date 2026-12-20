@@ -84,6 +84,11 @@ class CollectModelTest(TestCase):
         row = next(o for o in section.objects if o["name"] == "tag-host")
         self.assertEqual(row["tags"], ["mm-tag"])
 
+    def test_a_model_without_tags_lists_none(self) -> None:
+        section = collect_model(ContentType)
+        self.assertIsNone(section.error)
+        self.assertNotIn("tags", section.objects[0])
+
     def test_generic_fk_with_an_unresolvable_target_is_left_out(self) -> None:
         stale = ContentType.objects.create(app_label="mm_gone", model="gone")
         IPAddress.objects.create(address="192.0.2.99/24", assigned_object_type=stale, assigned_object_id=1)

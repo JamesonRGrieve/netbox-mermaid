@@ -32,9 +32,7 @@ class MeshCoreCollector(Collector):
             if not dual_host_in_scope(scope, node):
                 continue
             host_id, _ = dual_host_ref(node)
-            parent = host_id or (nid("meshnet", node.mesh_network_id) if scope.mode == "all" else None)
-            if parent is None:
-                continue
+            parent = host_id or nid("meshnet", node.mesh_network_id)
             included.add(node.pk)
             nodes.append(Node(nid("meshnode", node.pk), display(node, "name"), "meshnode", parent=parent))
             if host_id and node.mesh_network_id:

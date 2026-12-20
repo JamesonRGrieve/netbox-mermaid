@@ -129,6 +129,18 @@ class CloudflareCollectorTest(_ServiceFixtures):
         self.assertIn(Edge(f"cflb_{lb.pk}", f"cfpool_{pool.pk}", "fallback"), edges)
         self.assertIn(Edge(f"cflb_{lb.pk}", f"cfpool_{pool.pk}", "pool"), edges)
 
+    def test_a_pool_without_a_monitor_and_a_balancer_without_a_fallback_have_no_lines(self) -> None:
+        cf: Any = import_module("netbox_cloudflare.models")
+        dns: Any = import_module("netbox_dns.models")
+        nameserver = dns.NameServer.objects.create(name="ns1.bare.example")
+        zone = dns.Zone.objects.create(name="bare.example", soa_mname=nameserver, soa_rname="hostmaster.bare.example")
+        pool = cf.CloudflareLBPool.objects.create(name="bare-pool", account="acct-1")
+        balancer = cf.CloudflareLoadBalancer(zone=zone, name="lb.bare.example")
+        balancer.save()
+        nodes, edges = CloudflareCollector().collect(Scope())
+        self.assertLessEqual({f"cfpool_{pool.pk}", f"cflb_{balancer.pk}"}, {n.id for n in nodes})
+        self.assertEqual(edges, [])
+
     def test_only_the_whole_sot_scope_draws_cloudflare(self) -> None:
         self.assertEqual(CloudflareCollector().collect(Scope(mode="device", device_id=self.device.pk)), ([], []))
 
@@ -290,6 +302,13 @@ class WordPressCollectorTest(_ServiceFixtures):
         self.assertIn(Edge(f"wp_{site.pk}", f"dbuser_{db_user.pk}", "db user"), edges)
         self.assertIn(Edge(f"wp_{site.pk}", f"svc_{service.pk}", "service"), edges)
         self.assertIn(Edge(f"wp_{site.pk}", f"svc_{cache.pk}", "cache"), edges)
+
+    def test_a_site_without_links_is_a_lone_box(self) -> None:
+        wp: Any = import_module("netbox_wordpress.models")
+        site = wp.WordPressSite.objects.create(name="plain", device=self.device)
+        nodes, edges = WordPressCollector().collect(Scope())
+        self.assertEqual(nodes, [Node(f"wp_{site.pk}", "plain", "wpsite", parent=f"dev_{self.device.pk}")])
+        self.assertEqual(edges, [])
 
     def test_sites_outside_the_window_and_their_components_are_dropped(self) -> None:
         wp: Any = import_module("netbox_wordpress.models")

@@ -51,10 +51,9 @@ class AiCollector(Collector):
                 )
             )
         for dep in InferenceDeployment.objects.prefetch_related("gpus"):
-            parent = nid("svc", dep.service_instance_id) if dep.service_instance_id else None
+            parent = nid("svc", dep.service_instance_id)
             nodes.append(Node(nid("aideploy", dep.pk), display(dep, "served_model_name"), "aideploy", parent=parent))
-            if dep.variant_id:
-                edges.append(Edge(nid("aideploy", dep.pk), nid("aivariant", dep.variant_id), "model"))
+            edges.append(Edge(nid("aideploy", dep.pk), nid("aivariant", dep.variant_id), "model"))
             for gpu in dep.gpus.all():
                 edges.append(Edge(nid("aideploy", dep.pk), nid("gpu", gpu.pk), "gpu"))
         for route in GatewayRoute.objects.all():

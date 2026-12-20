@@ -6,11 +6,12 @@ render pipeline, and asserts the emitted Mermaid header, node ids/labels, subgra
 label escaping. Plugin-specific assertions are guarded behind ``apps.is_installed(...)``.
 """
 
-from typing import ClassVar
+from importlib import import_module
+from typing import Any, ClassVar
 
 from dcim.models import Device, Site
 from django.apps import apps
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from utilities.testing import create_test_device, create_test_virtualmachine
 from virtualization.models import VirtualMachine
 
@@ -203,3 +204,31 @@ class ClusterScopedVMTest(TestCase):
         diagram = build_diagram(Scope(mode="site", site_id=self.site.pk))
         self.assertIn(f"subgraph {nid('site', self.site.pk)}", diagram.mermaid)
         self.assertIn(nid("vm", self.vm.pk), diagram.mermaid)
+
+
+class UnitOrderTest(SimpleTestCase):
+    """Two-layer crossing reduction on small units: each edge runs from a source to a target."""
+
+    def _crossings(self, pairs: list[tuple[str, str]]) -> int:
+        members = sorted({m for pair in pairs for m in pair})
+        builder: Any = import_module("netbox_mermaid.builder")
+        order: list[str] = builder._unit_order(members, pairs, {m: Node(m, m, "vm") for m in members})
+        self.assertEqual(sorted(order), members)
+        at = {member: i for i, member in enumerate(order)}
+        return sum(
+            (at[a1] - at[a2]) * (at[b1] - at[b2]) < 0 for i, (a1, b1) in enumerate(pairs) for a2, b2 in pairs[i + 1 :]
+        )
+
+    def test_a_crossing_that_can_be_avoided_is(self) -> None:
+        pairs = [("s0", "t1"), ("s0", "t2"), ("s1", "t2"), ("s2", "t1"), ("s2", "t3")]
+        self.assertEqual(self._crossings(pairs), 0)
+
+    def test_unavoidable_crossings_end_the_sweeps_with_the_best_order(self) -> None:
+        pairs = [("s0", "t0"), ("s0", "t1"), ("s1", "t0"), ("s2", "t0"), ("s2", "t1"), ("s3", "t0")]
+        self.assertEqual(self._crossings(pairs), 1)
+
+    def test_a_ring_without_a_target_layer_keeps_label_order(self) -> None:
+        builder: Any = import_module("netbox_mermaid.builder")
+        nodes = {m: Node(m, m, "vm") for m in ("a", "b")}
+        order = builder._unit_order(["b", "a"], [("a", "b"), ("b", "a")], nodes)
+        self.assertEqual(order, ["a", "b"])
