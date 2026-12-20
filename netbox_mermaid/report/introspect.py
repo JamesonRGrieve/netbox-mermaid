@@ -18,11 +18,16 @@ OpenBao *path references* are not secrets and are kept — they are pointers, no
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from netbox_mermaid.collectors.base import RECOVERABLE_ERRORS
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+_logger = logging.getLogger("netbox_mermaid")
 
 # Core NetBox apps that constitute the modelled source-of-truth. Ordered as they appear in the
 # report. NetBox bookkeeping apps (extras/changelog/users/core) are intentionally excluded — they
@@ -113,7 +118,7 @@ def _fk_value(obj: object, field: object) -> object:
         return None
     try:
         return str(getattr(obj, field.name))
-    except Exception:
+    except RECOVERABLE_ERRORS:
         related_model = getattr(field, "related_model", None)
         label = getattr(getattr(related_model, "_meta", None), "label_lower", "object")
         return f"{label}:{related_id}"
@@ -161,13 +166,14 @@ def _serialize(obj: object, concrete_fields: list[str], m2m_fields: list[str]) -
         try:
             target = getattr(obj, gname)
             data[gname] = str(target) if target is not None else None
-        except Exception:
+        except RECOVERABLE_ERRORS:
+            _logger.debug("generic FK %s on %r not resolvable; omitted from report", gname, obj, exc_info=True)
             continue
 
     for name in m2m_fields:
         try:
             data[name] = [str(rel) for rel in getattr(obj, name).all()]
-        except Exception:
+        except RECOVERABLE_ERRORS:
             data[name] = []
 
     try:  # NetBox tags (taggit) — a GenericRelation, not a declared m2m field.
@@ -176,8 +182,8 @@ def _serialize(obj: object, concrete_fields: list[str], m2m_fields: list[str]) -
             names = [str(t) for t in tags.all()]
             if names:
                 data["tags"] = names
-    except Exception:
-        pass
+    except RECOVERABLE_ERRORS:
+        _logger.debug("tags on %r not readable; omitted from report", obj, exc_info=True)
 
     return data
 
@@ -205,7 +211,7 @@ def _collect_model(model: object) -> ModelSection:
             fields=fields,
             objects=objects,
         )
-    except Exception as exc:  # noqa: BLE001 — a report is best-effort; never let one model 500 it.
+    except RECOVERABLE_ERRORS as exc:  # a report is best-effort; never let one model 500 it.
         return ModelSection(
             model=meta.object_name,
             label=label,
@@ -315,7 +321,7 @@ def _now_iso() -> str:
         from django.utils import timezone
 
         return timezone.now().isoformat(timespec="seconds")
-    except Exception:
+    except RECOVERABLE_ERRORS:
         return ""
 
 
@@ -324,5 +330,5 @@ def _netbox_version() -> str:
         from django.conf import settings
 
         return str(getattr(settings, "VERSION", ""))
-    except Exception:
+    except RECOVERABLE_ERRORS:
         return ""

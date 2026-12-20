@@ -16,8 +16,45 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import TYPE_CHECKING
 
+from django.core.exceptions import (
+    AppRegistryNotReady,
+    EmptyResultSet,
+    FieldDoesNotExist,
+    FieldError,
+    ImproperlyConfigured,
+    MultipleObjectsReturned,
+    ObjectDoesNotExist,
+    ValidationError,
+)
+from django.db import DatabaseError
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+
+#: Failures a source can really raise while introspecting NetBox models: a plugin missing or
+#: incompatible (import/attribute/field errors), a bad row (lookup/value/type errors, absent or
+#: duplicate related objects) or the database itself. Anything outside this is a genuine bug and
+#: propagates.
+RECOVERABLE_ERRORS: tuple[type[Exception], ...] = (
+    ImportError,
+    AttributeError,
+    LookupError,
+    ValueError,
+    TypeError,
+    FieldError,
+    FieldDoesNotExist,
+    ImproperlyConfigured,
+    ObjectDoesNotExist,
+    MultipleObjectsReturned,
+    DatabaseError,
+    AppRegistryNotReady,
+    EmptyResultSet,
+    ValidationError,
+    RuntimeError,
+    ArithmeticError,
+    OSError,
+)
 
 
 # --- id scheme -------------------------------------------------------------------------------
@@ -208,7 +245,7 @@ class Collector:
             from django.apps import apps
 
             return apps.is_installed(self.app_label)
-        except Exception:
+        except RECOVERABLE_ERRORS:
             return False
 
     def collect(self, scope: Scope) -> tuple[list[Node], list[Edge]]:
@@ -222,7 +259,7 @@ class Collector:
             return [], []
         try:
             return self.collect(scope)
-        except Exception:  # a single flaky source must not sink the whole SoT diagram
+        except RECOVERABLE_ERRORS:  # a single flaky source must not sink the whole SoT diagram
             # ...but it must be visible: a swallowed FieldError once emptied the core collector in
             # prod with no trace (NetBox 4.2's Cluster.site -> _site change).
             logging.getLogger("netbox_mermaid").exception(
