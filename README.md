@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # netbox-mermaid
 
-A **meta / visualization** NetBox 4.6 plugin: it introspects the **entire NetBox source-of-truth**
+A **meta / visualization** NetBox 4.6 and 4.7 plugin: it introspects the **entire NetBox source-of-truth**
 and renders it two ways — one readable, well-structured **Mermaid** `flowchart`, and an exhaustive
 **SoT report** in **markdown / json / toon** — in the NetBox UI and as REST APIs. It has **no models
 of its own**; it reads what is already in NetBox.
