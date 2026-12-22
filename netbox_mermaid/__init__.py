@@ -25,7 +25,7 @@ class NetBoxMermaidConfig(PluginConfig):
     author = "Jameson"
     base_url = "mermaid"
     min_version = "4.6.0"
-    max_version = "4.6.99"
+    max_version = "4.7.99"
     # Every in-house plugin is an OPTIONAL source — the collectors guard on apps.is_installed(),
     # so nothing here is a hard dependency.
     required_plugins: tuple[str, ...] = ()
