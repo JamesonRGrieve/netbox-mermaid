@@ -236,6 +236,11 @@ class TopologyAPITest(Seeded, APITestCase):
     def setUpTestData(cls) -> None:
         seed(cls)
 
+    def setUp(self) -> None:
+        super().setUp()
+        self.user.is_superuser = True  # the diagram API is superusers only (W7)
+        self.user.save()
+
     def test_tenant_and_view_params(self) -> None:
         response = self.client.get(
             f"{self._URL}?tenant=tenant-alpha&view=logical", HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"]

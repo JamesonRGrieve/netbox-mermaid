@@ -13,7 +13,7 @@ first (plugin map rule 32).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -40,7 +40,7 @@ def _guard(entry: Any) -> None:
 
 def _items(menu: Any) -> Iterable[Any]:
     if isinstance(menu, (list, tuple)):
-        return list(menu)
+        return [*cast("Iterable[Any]", menu)]
     return [item for group in menu.groups for item in group.items]
 
 

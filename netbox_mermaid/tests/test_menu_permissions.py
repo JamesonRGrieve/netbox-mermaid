@@ -23,11 +23,20 @@ def _menu() -> Any:
     return vars(navigation).get("menu") or vars(navigation).get("menu_items")
 
 
+def _permissions(entry: Any) -> list[str]:
+    """An item's or button's permissions; NetBox's stubs don't declare the attribute."""
+    return [str(p) for p in entry.permissions]
+
+
+def _buttons(item: Any) -> list[Any]:
+    return list(item.buttons)
+
+
 def _entries() -> list[Any]:
     found: list[Any] = []
-    for item in menuperms._items(_menu()):  # noqa: SLF001 - the same walk guarded() takes
+    for item in menuperms._items(_menu()):  # the same walk guarded() takes
         found.append(item)
-        found.extend(item.buttons)
+        found.extend(_buttons(item))
     return found
 
 
@@ -61,10 +70,10 @@ class GuardedTest(SimpleTestCase):
         )
         menu = (bare, given)
         self.assertIs(menuperms.guarded(menu), menu)
-        self.assertEqual(tuple(bare.permissions), ("netbox_x.view_disk",))
-        self.assertEqual(tuple(bare.buttons[0].permissions), ("netbox_x.add_disk",))
-        self.assertEqual(list(given.permissions), ["netbox_x.change_disk"])
-        self.assertEqual(list(given.buttons[0].permissions), ["netbox_x.change_disk"])
+        self.assertEqual(_permissions(bare), ["netbox_x.view_disk"])
+        self.assertEqual(_permissions(_buttons(bare)[0]), ["netbox_x.add_disk"])
+        self.assertEqual(_permissions(given), ["netbox_x.change_disk"])
+        self.assertEqual(_permissions(_buttons(given)[0]), ["netbox_x.change_disk"])
 
 
 class PluginMenuTest(SimpleTestCase):
@@ -73,8 +82,8 @@ class PluginMenuTest(SimpleTestCase):
         self.assertTrue(entries)
         for entry in entries:
             with self.subTest(link=entry.link):
-                guard = entry.permissions or getattr(entry, "staff_only", False)  # staff_only: superusers only
+                guard = _permissions(entry) or getattr(entry, "staff_only", False)  # staff_only: superusers only
                 self.assertTrue(guard, f"{entry.link} shows to every user")
-                for perm in entry.permissions:
-                    app_label, _, codename = str(perm).partition(".")
+                for perm in _permissions(entry):
+                    app_label, _, codename = perm.partition(".")
                     apps.get_model(app_label, codename.partition("_")[2])
