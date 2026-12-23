@@ -42,6 +42,17 @@ class DiagramAPITest(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("\nflowchart TD\n", response.json()["mermaid"])
 
+    def setUp(self) -> None:
+        super().setUp()
+        self.user.is_superuser = True
+        self.user.save()
+
+    def test_a_user_who_is_not_superuser_is_denied(self) -> None:
+        self.user.is_superuser = False
+        self.user.save()
+        response = self.client.get(_URL, HTTP_AUTHORIZATION=self.header["HTTP_AUTHORIZATION"])
+        self.assertEqual(response.status_code, 403)
+
     def test_unauthenticated_denied(self) -> None:
         response = self.client.get(_URL)
         self.assertIn(response.status_code, (401, 403))

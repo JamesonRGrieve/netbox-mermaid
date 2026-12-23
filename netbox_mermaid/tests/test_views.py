@@ -20,6 +20,13 @@ class MermaidViewsTest(TestCase):
     def setUp(self) -> None:
         self.client.force_login(self.user)
 
+    def test_only_a_superuser_sees_the_pages(self) -> None:
+        other = User.objects.create_user("mermaid-other", "mo@example.com", "pass")
+        self.client.force_login(other)
+        for name in ("diagram", "report"):
+            with self.subTest(page=name):
+                self.assertEqual(self.client.get(reverse(f"plugins:netbox_mermaid:{name}")).status_code, 403)
+
     def test_diagram_view_renders_default_and_scoped_modes(self) -> None:
         url = reverse("plugins:netbox_mermaid:diagram")
         for query in (

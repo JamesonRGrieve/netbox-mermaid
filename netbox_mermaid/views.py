@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+from django.core.exceptions import PermissionDenied
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.generic import View
@@ -20,6 +21,12 @@ from .report import build_report, normalize_format, render_report
 _TRUE = {"1", "true", "yes", "on"}
 
 
+def _superuser_only(request: HttpRequest) -> None:
+    """The diagram and the report show every record, unfiltered by object permissions: superusers only (W7)."""
+    if not getattr(request.user, "is_superuser", False):
+        raise PermissionDenied
+
+
 class DiagramView(View):
     """Whole-SoT (or scoped) Mermaid diagram. GET params: ``view`` (services | physical | logical |
     all) picks the layers; ``scope`` / ``site`` / ``device`` / ``vm`` and ``tenant`` (pk or slug)
@@ -28,6 +35,7 @@ class DiagramView(View):
     template_name = "netbox_mermaid/diagram.html"
 
     def get(self, request: HttpRequest) -> HttpResponse:
+        _superuser_only(request)
         sanitize = request.GET.get("sanitize", "").lower() in _TRUE
         scope = Scope.from_params(request.GET)
         diagram = build_diagram(scope=scope, sanitize=sanitize)
@@ -49,6 +57,7 @@ class ReportView(View):
     template_name = "netbox_mermaid/report.html"
 
     def get(self, request: HttpRequest) -> HttpResponse:
+        _superuser_only(request)
         fmt = normalize_format(request.GET.get("format"))
         include_empty = request.GET.get("include_empty", "").lower() in _TRUE
         data = build_report(include_empty=include_empty)
