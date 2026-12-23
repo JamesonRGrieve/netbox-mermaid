@@ -12,7 +12,7 @@ from typing import Any
 
 from django.apps import apps
 from django.test import SimpleTestCase
-from netbox.plugins import PluginMenuButton, PluginMenuItem
+from netbox.plugins import PluginMenu, PluginMenuButton, PluginMenuItem
 
 PACKAGE: str = __name__.split(".")[0]
 menuperms: ModuleType = importlib.import_module(f"{PACKAGE}.menuperms")
@@ -74,6 +74,12 @@ class GuardedTest(SimpleTestCase):
         self.assertEqual(_permissions(_buttons(bare)[0]), ["netbox_x.add_disk"])
         self.assertEqual(_permissions(given), ["netbox_x.change_disk"])
         self.assertEqual(_permissions(_buttons(given)[0]), ["netbox_x.change_disk"])
+
+    def test_walks_the_groups_of_a_plugin_menu(self) -> None:
+        item = PluginMenuItem(link="plugins:netbox_x:pool_list", link_text="Pools")
+        menu = PluginMenu(label="X", groups=(("Storage", (item,)),))
+        self.assertIs(menuperms.guarded(menu), menu)
+        self.assertEqual(_permissions(item), ["netbox_x.view_pool"])
 
 
 class PluginMenuTest(SimpleTestCase):
